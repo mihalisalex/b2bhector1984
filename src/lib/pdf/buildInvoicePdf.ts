@@ -1,5 +1,6 @@
 import "server-only";
 import { renderToBuffer } from "@react-pdf/renderer";
+import sharp from "sharp";
 import { getBoxType } from "@/lib/data/boxTypes";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -43,62 +44,49 @@ export interface BuildInvoicePdfInput {
  * which needs an absolute URL regardless of which case it is.
  */
 /**
- * The thumbnail is drawn at 34×34 points. Inlining the full-resolution product photograph
- * for it — 300-400 KB each — made a 12-line document 4.2 MB and a 31-line one 11.5 MB,
- * which is both slow to mail and close enough to platform response limits to be a real
- * risk. Supabase's own transformer is one path segment away from the object URL, so the
- * same trick `src/lib/imageLoader.ts` uses for the storefront applies here: ask for 200px
- * (comfortably above 34pt even at print density) and inline that instead.
+ * The thumbnail is drawn at 34x34 points. Inlining the full-resolution product photograph
+ * for it (300-400 KB each) made a 12-line document 4.2 MB and a 31-line one 11.5 MB, so
+ * each photo is downloaded once and shrunk to 200px here with sharp.
  *
- * Anything that is not a Supabase object — the local category placeholders in /public —
- * is returned untouched and resolved against SITE_URL, since `fetch` needs an absolute URL.
+ * It used to ask Supabase's transformer for the small version, but that returns 403
+ * FeatureNotEnabled on the free plan (2026-11-27), which silently left every invoice with
+ * the monogram fallback. Resizing locally depends on no plan.
+ *
+ * Anything that is not an absolute URL (the local category placeholders in /public) is
+ * resolved against SITE_URL, since `fetch` needs an absolute URL.
  */
-const OBJECT_SEGMENT = "/storage/v1/object/public/";
-const RENDER_SEGMENT = "/storage/v1/render/image/public/";
 const THUMB_WIDTH = 200;
 
 function absoluteImageUrl(style: Style): string {
   const url = getStyleImageUrl(style);
-  const absolute = url.startsWith("http") ? url : `${SITE_URL}${url}`;
-  if (!absolute.includes(OBJECT_SEGMENT)) return absolute;
-
-  const [base, existingQuery] = absolute.split("?");
-  const params = new URLSearchParams(existingQuery);
-  params.set("width", String(THUMB_WIDTH));
-  params.set("quality", "70");
-  // `contain`, matching the storefront loader: the default crops to fill, which on a
-  // wide product photo would cut the toe or heel off the thumbnail.
-  params.set("resize", "contain");
-  return `${base.replace(OBJECT_SEGMENT, RENDER_SEGMENT)}?${params.toString()}`;
+  return url.startsWith("http") ? url : `${SITE_URL}${url}`;
 }
 
 /**
  * Downloads one product photo and inlines it as a `data:` URI, so react-pdf's `<Image>`
  * never does its own network fetch mid-render.
  *
- * This isn't an optimization — letting `<Image src="https://...">` fetch remotely during
- * `renderToBuffer` is what caused a real production bug: line rows rendered twice with
- * misaligned qty/price columns, the summary block overlapped the footer, and the PDF ran
- * to 24 mostly-blank pages for a 9-line order. react-pdf's layout engine does the fetch as
- * part of a multi-pass measure-then-paint cycle, and on this version (4.5.1) that cycle
- * doesn't reliably converge once the page has to wrap — content from an earlier pass leaks
- * into the final output instead of being replaced. Pre-fetching keeps every image byte
- * available synchronously before layout ever starts, which sidesteps that pass entirely.
+ * This isn't an optimization: letting `<Image src="https://...">` fetch remotely during
+ * `renderToBuffer` caused a real production bug (rows rendered twice, the summary over the
+ * footer, 24 mostly-blank pages for a 9-line order), because react-pdf 4.5.1's
+ * measure-then-paint cycle doesn't reliably converge once the page wraps. Pre-fetching keeps
+ * every image byte available before layout starts.
  *
- * Also the only place format gets checked: react-pdf's `<Image>` only decodes JPEG/PNG,
- * but uploaded style photos are allowed to be webp/gif (see uploadValidation.ts) — passing
- * one through would fail the *entire* render, not just that thumbnail. Returns `undefined`
- * on any failure (network, non-2xx, wrong content-type) so the caller falls back to the
- * plain monogram square already built into InvoiceDocument for a missing image.
+ * Converting to JPEG also covers webp/gif uploads, which react-pdf can't decode and which
+ * would otherwise fail the entire render. Returns `undefined` on any failure so the caller
+ * falls back to the monogram square built into InvoiceDocument.
  */
 async function fetchImageDataUri(url: string): Promise<string | undefined> {
   try {
     const res = await fetch(url);
     if (!res.ok) return undefined;
-    const contentType = res.headers.get("content-type") ?? "";
-    if (!/^image\/(jpeg|png)/i.test(contentType)) return undefined;
-    const bytes = Buffer.from(await res.arrayBuffer());
-    return `data:${contentType.split(";")[0]};base64,${bytes.toString("base64")}`;
+    const jpeg = await sharp(Buffer.from(await res.arrayBuffer()))
+      .rotate()
+      .resize({ width: THUMB_WIDTH, height: THUMB_WIDTH, fit: "contain", background: "#ffffff", withoutEnlargement: true })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 75, mozjpeg: true })
+      .toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   } catch (err) {
     console.error(`[invoice] Failed to fetch product photo ${url}:`, err);
     return undefined;
