@@ -3,6 +3,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
+import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "@/lib/cacheTags";
 import type { Season, StyleSeason } from "@/lib/types";
 
@@ -117,7 +118,8 @@ export async function createSeasonTeaserUploadTarget(
 }
 
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
-export async function finalizeSeasonTeaserUpload(season: Season, path: string): Promise<void> {
+export async function finalizeSeasonTeaserUpload(season: Season, uploadedPath: string): Promise<void> {
+  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: `hector-footwear-${season}-collection`, maxWidth: 2000 });
   const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error } = await supabaseAdmin
     .from("season_settings")

@@ -154,6 +154,6 @@ export const config = {
   // rewritten to /el/brochure.pdf and 404s. Put new static files under /images or /fonts,
   // or add them here.
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|icon|apple-icon|opengraph-image|robots.txt|sitemap.xml|llms.txt|images/|fonts/).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon|apple-icon|opengraph-image|robots.txt|sitemap.xml|llms.txt|indexnow-key.txt|images/|fonts/).*)",
   ],
 };

@@ -1,5 +1,6 @@
 "use server";
 
+import { announceJournalPost } from "@/lib/indexNow";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/adminGuard";
 import { revalidateStorefront } from "@/lib/cacheInvalidation";
@@ -91,6 +92,7 @@ export async function updateGeneralAction(postId: string, slug: string, _prev: F
   if (result) return result;
   revalidateJournal(slug);
   revalidateJournal(input.slug);
+  await announceJournalPost(postId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -100,6 +102,7 @@ export async function updateContentAction(postId: string, slug: string, _prev: F
   const result = await runOrError(() => updateJournalPostContent(postId, contentHtml));
   if (result) return result;
   revalidateJournal(slug);
+  await announceJournalPost(postId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -116,6 +119,7 @@ export async function updateSeoAction(postId: string, slug: string, _prev: FormS
   );
   if (result) return result;
   revalidateJournal(slug);
+  await announceJournalPost(postId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -131,6 +135,7 @@ export async function updateVisibilityAction(postId: string, slug: string, _prev
   );
   if (result) return result;
   revalidateJournal(slug);
+  await announceJournalPost(postId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -163,5 +168,6 @@ export async function finalizeJournalImageUploadAction(postId: string, path: str
     return { error: friendlyDbError(err) };
   }
   revalidateJournal();
+  await announceJournalPost(postId);
   return {};
 }

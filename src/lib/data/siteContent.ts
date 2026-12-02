@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "@/lib/cacheTags";
 import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
+import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 
 const BUCKET = "site-content";
 const HERO_ID = "homepage_hero";
@@ -202,7 +203,8 @@ export async function createHeroImageUploadTarget(
 }
 
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
-export async function finalizeHeroImageUpload(path: string): Promise<void> {
+export async function finalizeHeroImageUpload(uploadedPath: string): Promise<void> {
+  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: "hector-footwear-mens-leather-shoes", maxWidth: 2000 });
   const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error } = await supabaseAdmin
     .from("site_content")

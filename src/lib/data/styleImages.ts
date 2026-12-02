@@ -3,6 +3,7 @@ import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
 import { fromDbId, toDbId } from "@/lib/data/dbIds";
+import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 
 const BUCKET = "style-images";
 
@@ -111,7 +112,7 @@ export function defaultAltText(styleName: string, styleNumber?: string): string 
 }
 
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
-export async function finalizeStyleImageUpload(styleId: string, path: string): Promise<void> {
+export async function finalizeStyleImageUpload(styleId: string, uploadedPath: string): Promise<void> {
   const existing = await listImagesForStyle(styleId);
   const { data: styleRow } = await supabaseAdmin
     .from("styles")
@@ -119,6 +120,8 @@ export async function finalizeStyleImageUpload(styleId: string, path: string): P
     .eq("id", styleId)
     .limit(1);
   const style = styleRow?.[0] as { name: string; style_number: string } | undefined;
+  // 1600px covers the product page's largest photo on a retina screen.
+  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: style?.name ?? "hector-footwear-leather-shoes", maxWidth: 1600 });
 
   const { error } = await supabaseAdmin.from("style_images").insert({
     style_id: styleId,

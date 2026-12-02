@@ -64,6 +64,7 @@ import { setPermission, ADMIN_ROLES } from "@/lib/data/permissions";
 import { getAccountById, updateAdminRole, countSuperAdmins } from "@/lib/data/accounts";
 import { importProductRows, validateImportRows, type ImportRow, type ImportRowPreview, type ImportRowResult } from "@/lib/data/productImport";
 import type { FormState } from "@/lib/actions";
+import { announceProduct } from "@/lib/indexNow";
 import type { AdminRole, BoxTypeId, DocumentKind, ProductPermissionKey, ProductStatus, RelationType, Style } from "@/lib/types";
 
 const BOX_IDS: BoxTypeId[] = ["box8", "box10", "box12"];
@@ -177,6 +178,7 @@ export async function updateGeneralAction(styleId: string, _prev: FormState, for
   if (failure) return failure;
   await logAudit(admin.id, "product.updated", "style", styleId, "general");
   revalidateProduct(styleId);
+  await announceProduct(styleId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -272,6 +274,7 @@ export async function saveProductEssentialsAction(styleId: string, _prev: FormSt
   if (failure) return failure;
   await logAudit(admin.id, "product.updated", "style", styleId, "main editor");
   revalidateProduct(styleId);
+  await announceProduct(styleId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -482,6 +485,7 @@ export async function updateSeoAction(styleId: string, _prev: FormState, formDat
 
   await logAudit(admin.id, "product.seo_changed", "style", styleId);
   revalidateProduct(styleId);
+  await announceProduct(styleId);
   return { success: `Το SEO αποθηκεύτηκε.${slugNote}` };
 }
 
@@ -534,6 +538,7 @@ export async function updateVisibilityAction(styleId: string, _prev: FormState, 
   if (failure) return failure;
   await logAudit(admin.id, "product.updated", "style", styleId, `status -> ${status}${featured ? " (featured)" : ""}`);
   revalidateProduct(styleId);
+  await announceProduct(styleId);
   return { success: "Αποθηκεύτηκε." };
 }
 
@@ -682,6 +687,7 @@ export async function finalizeProductImageUploadAction(styleId: string, path: st
   }
   await logAudit(admin.id, "product.images_added", "style", styleId);
   revalidateProduct(styleId);
+  await announceProduct(styleId);
   return {};
 }
 

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
+import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 import type { JournalCategory, JournalPost, JournalStatus } from "@/lib/types";
 
 const BUCKET = "journal-images";
@@ -255,7 +256,9 @@ export async function createJournalImageUploadTarget(
 }
 
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
-export async function finalizeJournalImageUpload(postId: string, path: string): Promise<void> {
+export async function finalizeJournalImageUpload(postId: string, uploadedPath: string): Promise<void> {
+  const { data: post } = await supabaseAdmin.from("journal_posts").select("slug").eq("id", postId).maybeSingle();
+  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: (post?.slug as string | undefined) ?? "hector-footwear-journal", maxWidth: 1600 });
   const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error } = await supabaseAdmin
     .from("journal_posts")
