@@ -5,6 +5,11 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseHostname = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
 
 const nextConfig: NextConfig = {
+  // Browsers and crawlers ask for /favicon.ico by name. Without this it fell through to the
+  // [lang] route as if "favicon.ico" were a language, and crashed with a 500.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon" }];
+  },
   /**
    * Pin the workspace root to this directory. Next infers it from the nearest
    * lockfile and warns when it finds more than one — on the dev machine there is
