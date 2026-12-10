@@ -6,6 +6,7 @@ import { listImagesForStyles } from "@/lib/data/styleImages";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { getJournalTranslations, getPublishedJournalPosts } from "@/lib/data/journalPosts";
 import { absoluteUrl, articleAlternates } from "@/lib/seo";
+import { productLocales } from "@/lib/productCopy";
 import { PUBLIC_PAGES } from "@/lib/seoRoutes";
 import { CATEGORY_PAGES } from "@/lib/categoryPages";
 import { LOCALES, type Locale } from "@/i18n/config";
@@ -198,13 +199,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         : [absoluteUrl(getStyleImageUrl(style), hostDefault)]
       : undefined;
 
-    entries.push({
-      url: style.canonicalUrl?.trim() || here(hostDefault, `/product/${style.slug}`),
+    const shared = {
       lastModified: style.createdAt ? new Date(style.createdAt) : STATIC_PAGE_LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: style.featured ? 0.8 : 0.6,
+      changeFrequency: "weekly" as const,
       ...(imageUrls?.length ? { images: imageUrls } : {}),
-    });
+    };
+    const priority = style.featured ? 0.8 : 0.6;
+    const custom = style.canonicalUrl?.trim();
+    if (custom) {
+      entries.push({ url: custom, priority, ...shared });
+      continue;
+    }
+    // Only the languages the product really has a page in (see productCopy.ts).
+    const path = `/product/${style.slug}`;
+    const locales = productLocales(style);
+    const languages: Record<string, string> = Object.fromEntries(locales.map((l) => [l, here(l, path)]));
+    languages["x-default"] = here("en", path);
+    for (const locale of hostLocales.filter((l) => locales.includes(l))) {
+      entries.push({
+        url: here(locale, path),
+        priority: locale === hostDefault ? priority : priority - 0.2,
+        ...shared,
+        alternates: { languages },
+      });
+    }
   }
 
   return entries;

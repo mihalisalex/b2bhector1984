@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { productProse } from "@/lib/productCopy";
 import type { Style } from "@/lib/types";
 
 /**
@@ -13,9 +14,8 @@ import type { Style } from "@/lib/types";
  *     list badges and totals it.
  *   - The pre-launch checklist carries the count as a go/no-go item.
  *
- * Only `el` has translated columns today. de/fr fall back to English wholesale, which is
- * the honest state: nobody has written German product copy, and pretending otherwise by
- * adding empty columns for it would just add three more gaps to count.
+ * `el` has translated columns. de/fr come from `productCopy.ts`, written per type of shoe,
+ * and fall back to English for a type that isn't covered there.
  */
 export interface LocalizedStyleCopy {
   tagline: string;
@@ -27,6 +27,9 @@ export interface LocalizedStyleCopy {
 
 export function localizeStyle(style: Style, locale: Locale): LocalizedStyleCopy {
   if (locale !== "el") {
+    const prose = productProse(style, locale);
+    // `last_note` has no German or French version; leaving it out beats an English line.
+    if (prose) return { ...prose, lastNote: "" };
     return {
       tagline: style.tagline,
       description: style.description,

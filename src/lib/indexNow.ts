@@ -41,13 +41,13 @@ function announce(urls: string[]): void {
   });
 }
 
-/** A product's Greek and English pages (German and French ones canonicalise to English). */
+/** A product's Greek and English pages in every language the domains serve. */
 export async function announceProduct(styleId: string): Promise<void> {
   try {
     const { data } = await supabaseAdmin.from("styles").select("slug, status").eq("id", styleId).maybeSingle();
     if (!data?.slug || (data.status ?? "active") !== "active") return;
     const path = `/product/${data.slug}`;
-    announce([urlForLocale("el", path), urlForLocale("en", path), urlForLocale("el", "/catalogue"), urlForLocale("en", "/catalogue")]);
+    announce([urlForLocale("el", path), urlForLocale("en", path), urlForLocale("de", path), urlForLocale("fr", path), urlForLocale("el", "/catalogue"), urlForLocale("en", "/catalogue")]);
   } catch (err) {
     console.warn("announceProduct failed:", err);
   }

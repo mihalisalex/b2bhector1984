@@ -1,6 +1,7 @@
 import "server-only";
+import { localizeStyle } from "@/lib/localizeStyle";
 import type { Locale } from "@/i18n/config";
-import { originForLocale } from "@/i18n/domains";
+import { originForLocale, urlForLocale } from "@/i18n/domains";
 import { absoluteUrl } from "@/lib/seo";
 import { getSeoLocaleOverrides, getSeoSettingsForLocale, type SeoSettings } from "@/lib/data/seoSettings";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -180,15 +181,17 @@ export function buildProductSchema(
 ): JsonLd | null {
   if (!settings.schemaProduct) return null;
 
+  const copy = localizeStyle(style, options.locale ?? "en");
+  const pageUrl = urlForLocale(options.locale ?? "en", `/product/${style.slug}`);
   const source: ProductSeoSource = {
     name: style.name,
     styleNumber: style.styleNumber,
     category: style.category,
     season: style.season,
-    tagline: style.tagline,
-    description: style.description,
+    tagline: copy.tagline,
+    description: copy.description,
     brandName: style.brandName,
-    materials: style.materials,
+    materials: copy.materials,
     tags: style.tags,
   };
 
@@ -212,7 +215,7 @@ export function buildProductSchema(
 
   const offer = compact({
     "@type": "Offer",
-    url: absoluteUrl(`/product/${style.slug}`, options.locale),
+    url: pageUrl,
     priceCurrency: style.currency || "EUR",
     // Only when the viewer is entitled to see prices at all. This markup is rendered
     // into a page that is now public, so emitting the wholesale figure here would
@@ -232,8 +235,8 @@ export function buildProductSchema(
     style.season
       ? { "@type": "PropertyValue", name: "Season", value: style.season === "both" ? "Summer, Winter" : style.season }
       : null,
-    style.materials?.length
-      ? { "@type": "PropertyValue", name: "Materials", value: style.materials.join(", ") }
+    copy.materials.length
+      ? { "@type": "PropertyValue", name: "Materials", value: copy.materials.join(", ") }
       : null,
     style.lastNote ? { "@type": "PropertyValue", name: "Last", value: style.lastNote } : null,
   ].filter(Boolean);
@@ -248,9 +251,9 @@ export function buildProductSchema(
     gtin: style.gtin,
     gtin13: style.barcode,
     category: style.category,
-    material: style.materials?.join(", "),
+    material: copy.materials.join(", "),
     image: images,
-    url: absoluteUrl(`/product/${style.slug}`, options.locale),
+    url: pageUrl,
     brand: { "@type": "Brand", name: style.brandName || settings.siteName },
     manufacturer: { "@id": organizationId(options.locale ?? "en") },
     weight: style.weightG ? { "@type": "QuantitativeValue", value: style.weightG, unitCode: "GRM" } : undefined,

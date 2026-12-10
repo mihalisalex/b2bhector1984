@@ -14,6 +14,7 @@ import {
   type ArticleSeoSource,
   type ProductSeoSource,
 } from "@/lib/seoAutogen";
+import { productLocales, productMetaDescription, productTitle } from "@/lib/productCopy";
 import type { JournalPost, Style } from "@/lib/types";
 
 /**
@@ -351,15 +352,6 @@ export async function commerceMetadata(input: CommerceMetadataInput): Promise<Me
  * photo and the style name is the whole point of the Open Graph fields on a
  * gated page.
  */
-/**
- * Product copy exists in English (on `styles`) and Greek (the `el` rows in seo_entity_meta
- * and `description_el`). The /de and /fr product routes render the English copy inside
- * German/French chrome — the same page again, not a translation — so they canonicalise to
- * the English original and hreflang advertises only the two real versions. When German or
- * French copy is written, add the locale here.
- */
-const PRODUCT_COPY_LOCALES: readonly Locale[] = ["en", "el"];
-
 export async function productMetadata(style: Style, imageUrl?: string, locale?: Locale): Promise<Metadata> {
   const settings = await getSeoSettingsForLocale(locale ?? DEFAULT_LOCALE);
   // Per-locale override (migration 0038 lets seo_entity_meta describe a 'style'). Consulted
@@ -381,9 +373,10 @@ export async function productMetadata(style: Style, imageUrl?: string, locale?: 
   };
 
   const adminTitle = localeOverride?.seoTitle?.trim() || style.seoTitle?.trim();
-  const title = adminTitle || generateProductTitle(source, settings.siteName);
+  const title = adminTitle || productTitle(style, locale ?? DEFAULT_LOCALE) || generateProductTitle(source, settings.siteName);
+  const locales = productLocales(style);
   const description =
-    localeOverride?.metaDescription?.trim() || style.metaDescription?.trim() || generateProductDescription(source);
+    localeOverride?.metaDescription?.trim() || style.metaDescription?.trim() || productMetaDescription(style, locale ?? DEFAULT_LOCALE) || generateProductDescription(source);
   const image = style.ogImageUrl?.trim() || imageUrl || style.primaryImageUrl;
 
   return buildMetadata(
@@ -396,9 +389,9 @@ export async function productMetadata(style: Style, imageUrl?: string, locale?: 
       // absolute canonical itself. Passing a path here would bypass that.
       canonicalPath:
         style.canonicalUrl?.trim() ||
-        (locale && !PRODUCT_COPY_LOCALES.includes(locale) ? urlForLocale("en", `/product/${style.slug}`) : undefined),
+        (locale && !locales.includes(locale) ? urlForLocale("en", `/product/${style.slug}`) : undefined),
       locale,
-      hreflangLocales: PRODUCT_COPY_LOCALES,
+      hreflangLocales: locales,
       robots: commerceRobots(settings, style.robots),
       ogTitle: style.ogTitle,
       ogDescription: style.ogDescription,
