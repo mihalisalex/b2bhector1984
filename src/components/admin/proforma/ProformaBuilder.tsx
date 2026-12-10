@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { BoxTypeId, CreditTerms } from "@/lib/types";
+import type { ProformaDraftLine, ProformaRecipient } from "@/lib/proformaDraft";
 import type { Locale } from "@/i18n/config";
 
 export interface ProformaStyle {
@@ -21,10 +23,21 @@ export interface ProformaAccount {
   contactName: string;
   email: string;
   priceMultiplier: number;
+  creditTerms: CreditTerms;
   locale: Locale;
   /** From `accounts.country` — pre-sets the "charge Greek VAT" box. */
   chargesVat: boolean;
   shipTo: { label: string; line1: string; line2?: string; city: string; state: string; zip: string; isDefault?: boolean }[];
+}
+
+/** What the form starts with: a customer picked elsewhere, or a saved quote reopened. */
+export interface ProformaInitial {
+  accountId?: string;
+  recipient: ProformaRecipient;
+  terms: CreditTerms;
+  locale: Locale;
+  chargeVat: boolean;
+  lines: ProformaDraftLine[];
 }
 
 interface Line {
@@ -48,27 +61,37 @@ const LOCALE_LABEL: Record<Locale, string> = { el: "Ελληνικά", en: "Αγ
 let nextKey = 0;
 const newKey = () => `l${nextKey++}`;
 
-export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[]; accounts: ProformaAccount[] }) {
+export function ProformaBuilder({
+  styles,
+  accounts,
+  initial,
+}: {
+  styles: ProformaStyle[];
+  accounts: ProformaAccount[];
+  initial?: ProformaInitial;
+}) {
   const styleById = useMemo(() => new Map(styles.map((s) => [s.id, s])), [styles]);
 
-  const [accountId, setAccountId] = useState("");
-  const [businessName, setBusinessName] = useState("");
-  const [contactName, setContactName] = useState("");
-  const [email, setEmail] = useState("");
-  const [addressLine1, setAddressLine1] = useState("");
-  const [addressLine2, setAddressLine2] = useState("");
-  const [city, setCity] = useState("");
-  const [region, setRegion] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [terms, setTerms] = useState<CreditTerms>("net60");
-  const [locale, setLocale] = useState<Locale>("el");
+  const [accountId, setAccountId] = useState(initial?.accountId ?? "");
+  const r = initial?.recipient;
+  const [businessName, setBusinessName] = useState(r?.businessName ?? "");
+  const [contactName, setContactName] = useState(r?.contactName ?? "");
+  const [email, setEmail] = useState(r?.email ?? "");
+  const [addressLine1, setAddressLine1] = useState(r?.addressLine1 ?? "");
+  const [addressLine2, setAddressLine2] = useState(r?.addressLine2 ?? "");
+  const [city, setCity] = useState(r?.city ?? "");
+  const [region, setRegion] = useState(r?.region ?? "");
+  const [postalCode, setPostalCode] = useState(r?.postalCode ?? "");
+  const [terms, setTerms] = useState<CreditTerms>(initial?.terms ?? "prepay");
+  const [locale, setLocale] = useState<Locale>(initial?.locale ?? "el");
   // Greek VAT only for a buyer based in Greece. Pre-set from the picked account's country;
   // for a walk-in with no account the admin ticks or unticks it.
-  const [chargeVat, setChargeVat] = useState(true);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [chargeVat, setChargeVat] = useState(initial?.chargeVat ?? true);
+  const [lines, setLines] = useState<Line[]>(() => (initial?.lines ?? []).map((l, i) => ({ ...l, key: `s${i}` })));
   const [busy, setBusy] = useState<"" | "download" | "email">("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState("");
+  const [savedId, setSavedId] = useState("");
 
   const selectedAccount = accounts.find((a) => a.id === accountId);
 
@@ -82,6 +105,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
     setContactName(account.contactName);
     setEmail(account.email);
     setLocale(account.locale);
+    setTerms(account.creditTerms);
     setChargeVat(account.chargesVat);
     const ship = account.shipTo.find((s) => s.isDefault) ?? account.shipTo[0];
     setAddressLine1(ship?.line1 ?? "");
@@ -143,6 +167,12 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
 
   const eur = (n: number) => n.toLocaleString("el-GR", { style: "currency", currency: "EUR" });
 
+  /** Says what happened, and where the saved quote is. */
+  function done(reference: string, saved: boolean, message: string) {
+    setSent(saved ? message : `${message} Δεν αποθηκεύτηκε όμως στα Προτιμολόγια.`);
+    setSavedId(saved ? reference : "");
+  }
+
   async function generate(delivery: "download" | "email") {
     setBusy(delivery);
     setError("");
@@ -157,6 +187,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
           locale,
           chargeVat,
           delivery,
+          accountId,
           lines: lines.map(({ styleId, colorwayId, boxTypeId, qty }) => ({ styleId, colorwayId, boxTypeId, qty })),
         }),
       });
@@ -165,8 +196,8 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
         return;
       }
       if (delivery === "email") {
-        const { sentTo, reference } = (await res.json()) as { sentTo: string; reference: string };
-        setSent(`Το ${reference} στάλθηκε στο ${sentTo}.`);
+        const { sentTo, reference, saved } = (await res.json()) as { sentTo: string; reference: string; saved: boolean };
+        done(reference, saved, `Στάλθηκε στο ${sentTo}.`);
         return;
       }
       // The filename comes from the server's Content-Disposition so the downloaded file is
@@ -182,6 +213,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      done(named.replace(/\.pdf$/, ""), res.headers.get("X-Quote-Saved") === "1", "Το PDF κατέβηκε.");
     } catch {
       setError("Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.");
     } finally {
@@ -193,8 +225,8 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
   const canEmail = ready && email.trim().length > 0;
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
-      <div className="grid gap-6">
+    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <section className="border border-stone-300 bg-white p-4">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Τιμολόγηση σε</h2>
 
@@ -395,7 +427,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
         </dl>
 
         {error && <p className="mt-3 text-xs leading-relaxed text-ember">{error}</p>}
-        {sent && <p className="mt-3 border border-stone-300 bg-stone-100 px-3 py-2 text-xs leading-relaxed text-ink">{sent}</p>}
+        {sent && <p className="mt-3 border border-stone-300 bg-stone-100 px-3 py-2 text-xs leading-relaxed text-ink">{sent}{savedId && <> <Link href={`/admin/quotes/${savedId}`} className="font-semibold underline">Άνοιγμα προτιμολογίου</Link></>}</p>}
 
         <button
           type="button"

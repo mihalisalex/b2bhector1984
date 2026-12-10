@@ -12,14 +12,14 @@ import type { StyleInventory } from "@/lib/data/inventory";
  * spot. They may have no account at all. This turns a hand-built basket into the same
  * proforma PDF the shop issues, addressed to whoever you type in.
  *
- * WHAT IT DELIBERATELY IS NOT. It writes nothing. No row in `orders`, no line in
- * `order_lines`, no inventory decrement, nothing in anyone's order history. A quote that
+ * WHAT IT DELIBERATELY IS NOT. It is not an order. The quote itself is kept in `quotes`, but
+ * there is no row in `orders`, no inventory decrement, nothing in anyone's order history. A quote that
  * silently reserved stock would be the worst possible surprise here — you would hand over
  * a piece of paper and quietly take units off the shelf for an order that may never come.
  * The reference is minted with a `PF-` prefix rather than `ORD-` so the distinction is
  * legible on the document itself.
  *
- * Because nothing is written, every guard in this file is about the DOCUMENT being right:
+ * Every guard in this file is about the DOCUMENT being right:
  * a colorway that belongs to the style it is listed under, a box format the style is
  * actually sold in, a price computed by the same function checkout uses. A quote with a
  * price the shop cannot honour is worse than no quote.
@@ -191,23 +191,19 @@ export function resolveProforma(
     };
   });
 
-  const r = draft.recipient;
-  const hasAddress = Boolean(r.addressLine1 || r.city || r.postalCode);
+  return { reference: generateOrderId(now, "PF"), lines, shipTo: quoteShipTo(draft.recipient) };
+}
 
+/** The PDF's address block. Omitted entirely when nothing was typed, so a quote for someone
+ * who only gave a name prints without a hollow address panel. */
+export function quoteShipTo(r: ProformaRecipient): ResolvedProforma["shipTo"] {
+  if (!r.addressLine1 && !r.city && !r.postalCode) return undefined;
   return {
-    reference: generateOrderId(now, "PF"),
-    lines,
-    // `shipTo` is the PDF's address block. Omitted entirely when nothing was typed, so a
-    // quote for someone who only gave a name prints without a hollow address panel.
-    shipTo: hasAddress
-      ? {
-          label: r.businessName,
-          line1: r.addressLine1 ?? "",
-          line2: r.addressLine2,
-          city: r.city ?? "",
-          state: r.region ?? "",
-          zip: r.postalCode ?? "",
-        }
-      : undefined,
+    label: r.businessName,
+    line1: r.addressLine1 ?? "",
+    line2: r.addressLine2,
+    city: r.city ?? "",
+    state: r.region ?? "",
+    zip: r.postalCode ?? "",
   };
 }

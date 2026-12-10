@@ -226,11 +226,6 @@ export async function updateAccountCreditTerms(id: string, creditTerms: Account[
   if (error) throw new Error(`accounts: ${error.message}`);
 }
 
-export async function updateAccountCreditLimit(id: string, creditLimit: number): Promise<void> {
-  const { error } = await supabaseAdmin.from("accounts").update({ credit_limit: creditLimit }).eq("id", id);
-  if (error) throw new Error(`accounts: ${error.message}`);
-}
-
 /** `repId: null` unassigns the account (falls back to the synthetic `UNASSIGNED_REP` on read). */
 export async function updateAccountRep(id: string, repId: string | null): Promise<void> {
   const { error } = await supabaseAdmin.from("accounts").update({ rep_id: repId }).eq("id", id);

@@ -6,7 +6,7 @@ import { getStyleById } from "@/lib/data/styles";
 import { getBoxType } from "@/lib/data/boxTypes";
 import { formatEUR, summarizeOrder } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge, buyerStatusLabel } from "@/components/ui/StatusBadge";
 import { buttonClassNames } from "@/components/ui/Button";
 import { ReorderButton } from "@/components/dashboard/ReorderButton";
 import { ClearCartOnMount } from "@/components/dashboard/ClearCartOnMount";
@@ -77,7 +77,7 @@ export default async function OrderDetailPage({
         <div>
           <div className="flex items-center gap-3">
             {justPlaced === "1" ? <p className="text-lg text-ink">{order.id}</p> : <h1 className="font-mono-tab text-2xl font-bold text-ink">{order.id}</h1>}
-            <StatusBadge status={order.status} />
+            <StatusBadge status={order.status} label={buyerStatusLabel(dict.dashboard, order.status)} />
           </div>
           <p className="mt-1 text-sm text-ink-soft">{t(o.placedOn, { date: formatDate(order.placedAt, locale) })}</p>
         </div>

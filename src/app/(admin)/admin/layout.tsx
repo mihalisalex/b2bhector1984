@@ -9,10 +9,11 @@ const NAV_SECTIONS: AdminNavSection[] = [
   {
     title: "Πωλήσεις",
     items: [
-      { href: "/admin", label: "Παραγγελίες" },
+      { href: "/admin", label: "Σήμερα" },
+      { href: "/admin/orders", label: "Παραγγελίες" },
       { href: "/admin/applications", label: "Αιτήσεις" },
       { href: "/admin/accounts", label: "Πελάτες" },
-      { href: "/admin/proforma", label: "Προτιμολόγιο" },
+      { href: "/admin/quotes", label: "Προτιμολόγια" },
     ],
   },
   {

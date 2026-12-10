@@ -61,8 +61,8 @@ export const ORDER_ID_MAX_ATTEMPTS = 5;
 /**
  * `prefix` exists so the admin's custom proforma builder can mint `PF-…` references from
  * the same collision-resistant scheme without a second generator to keep in step. It is a
- * deliberately visible difference: a `PF-` reference is a quote that was never an order,
- * has no row in `orders`, and reserved no stock, and nobody reading one should have to
+ * deliberately visible difference: a `PF-` reference is a quote, not an order: it has no row in
+ * `orders` and reserved no stock, and nobody reading one should have to
  * check which it is.
  */
 export function generateOrderId(now: Date = new Date(), prefix = "ORD"): string {

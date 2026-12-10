@@ -13,7 +13,7 @@ import { OrderDetailsForm } from "@/components/admin/OrderDetailsForm";
 import { OrderLineRow } from "@/components/admin/OrderLineRow";
 import { EmailBuyerPanel } from "@/components/admin/EmailBuyerPanel";
 import { StatusTimeline } from "@/components/order/StatusTimeline";
-import { buildOrderStatusEmailBody, orderStatusMessage } from "@/lib/emailTemplates";
+import { buildOrderStatusEmailBody, orderStatusEmailSubject, orderStatusMessage } from "@/lib/emailTemplates";
 import { OrderNextStep } from "@/components/admin/OrderNextStep";
 import { getHomepageHero } from "@/lib/data/siteContent";
 import { estimatedArrivalIso } from "@/lib/delivery";
@@ -53,7 +53,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   return (
     <div>
       <nav className="mb-6 text-xs text-ink-soft">
-        <Link href="/admin" className="hover:text-ink">Παραγγελίες</Link> / {order.id}
+        <Link href="/admin/orders" className="hover:text-ink">Παραγγελίες</Link> / {order.id}
       </nav>
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-300 pb-6">
@@ -102,7 +102,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <h2 className="text-xs font-semibold uppercase tracking-wide text-stone-300/70">Πελάτης</h2>
             <div className="mt-3">
               <p className="text-sm font-semibold text-white">{order.contactName}</p>
-              <p className="text-xs text-stone-300/70">{order.businessName}</p>
+              <Link href={`/admin/accounts/${order.accountId}`} className="text-xs text-stone-300/70 underline hover:text-white">{order.businessName}</Link>
             </div>
             <div className="mt-3 flex flex-col gap-1 text-xs text-stone-300/80">
               <a href={`mailto:${order.email}`} className="hover:text-white">{order.email}</a>
@@ -125,7 +125,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               <EmailBuyerPanel
                 to={order.email}
                 toName={order.contactName}
-                defaultSubject={`Your Hector Footwear order ${order.id}`}
+                defaultSubject={orderStatusEmailSubject(buyerEmailDict, order)}
                 defaultBody={emailBody}
               />
             </div>

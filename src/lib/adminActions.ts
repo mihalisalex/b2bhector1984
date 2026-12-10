@@ -6,7 +6,6 @@ import { getApplicationById, updateApplicationStatus, approveApplicationWithAssi
 import {
   updateAccountPriceMultiplier,
   updateAccountCreditTerms,
-  updateAccountCreditLimit,
   updateAccountMinOrderPairs,
   updateAccountRep,
   updateAccountPhoneAdmin,
@@ -124,6 +123,7 @@ export async function updateOrderStatus(orderId: string, _prev: FormState, formD
   await logAudit(admin.id, "order.status_changed", "order", orderId, status);
   await notifyOrderStatusChange(orderId, status as OrderStatus);
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath(`/dashboard/orders/${orderId}`);
   return {};
@@ -165,6 +165,7 @@ export async function updateOrderDetailsAction(
   await logAudit(admin.id, "order.details_updated", "order", orderId);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
   revalidatePath(`/dashboard/orders/${orderId}`);
   return { success: "Η παραγγελία ενημερώθηκε." };
 }
@@ -186,6 +187,7 @@ export async function updateOrderLineQtyAction(orderId: string, formData: FormDa
   await logAudit(admin.id, "order.line_qty_updated", "order", orderId, `line ${lineId} → qty ${Math.round(qty)}`);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
   revalidatePath(`/dashboard/orders/${orderId}`);
 }
 
@@ -197,6 +199,7 @@ export async function deleteOrderLineAction(orderId: string, lineId: string) {
   await logAudit(admin.id, "order.line_deleted", "order", orderId, `line ${lineId}`);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
   revalidatePath(`/dashboard/orders/${orderId}`);
 }
 
@@ -289,6 +292,7 @@ export async function bulkUpdateOrderStatus(orderIds: string[], status: OrderSta
     }
   }
   revalidatePath("/admin");
+  revalidatePath("/admin/orders");
   if (failures.length > 0) return { error: `${failures.length} από ${orderIds.length} παραγγελίες δεν ενημερώθηκαν: ${failures.join("; ")}` };
   return { success: `Ενημερώθηκαν ${orderIds.length} παραγγελίες.` };
 }
@@ -383,17 +387,6 @@ export async function updateAccountCountryAction(accountId: string, _prev: FormS
   return {
     success: country === "GR" ? "Αποθηκεύτηκε: τιμολογείται με ΦΠΑ." : "Αποθηκεύτηκε: τιμολογείται χωρίς ΦΠΑ.",
   };
-}
-
-/** Bound to `.bind(null, accountId)` — a <form action> per account row's credit-limit input. */
-export async function updateAccountCreditLimitAction(accountId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  const admin = await requirePermission("accounts.manage");
-  const creditLimit = Number(formData.get("creditLimit") ?? 0);
-  if (!Number.isFinite(creditLimit) || creditLimit < 0 || creditLimit > 10_000_000) return { error: "Το όριο πίστωσης πρέπει να είναι από 0 € έως 10.000.000 €." };
-  await updateAccountCreditLimit(accountId, creditLimit);
-  await logAudit(admin.id, "account.credit_limit_updated", "account", accountId, String(creditLimit));
-  revalidatePath("/admin/accounts");
-  return { success: "Αποθηκεύτηκε." };
 }
 
 /** Bound to `.bind(null, accountId)` — a <form action> per account row's rep select. */

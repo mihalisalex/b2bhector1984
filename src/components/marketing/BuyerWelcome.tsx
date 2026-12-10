@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ReorderButton } from "@/components/dashboard/ReorderButton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge, buyerStatusLabel } from "@/components/ui/StatusBadge";
 import { buttonClassNames } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format";
 import { summarizeOrder, formatEUR } from "@/lib/pricing";
@@ -56,7 +56,7 @@ export function BuyerWelcome({
             <>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <span className="font-mono-tab text-lg font-bold text-ink">{lastOrder.id}</span>
-                <StatusBadge status={lastOrder.status} />
+                <StatusBadge status={lastOrder.status} label={buyerStatusLabel(dict.dashboard, lastOrder.status)} />
               </div>
               <p className="mt-1 text-sm tabular-nums text-ink-soft">
                 {formatDate(lastOrder.placedAt, locale)} · {t(dict.catalog.pairsLabel, { count: summary.totalPairs })} · {formatEUR(summary.total, locale)}

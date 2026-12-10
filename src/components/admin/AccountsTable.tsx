@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PriceMultiplierInput } from "@/components/admin/PriceMultiplierInput";
 import { CreditTermsSelect } from "@/components/admin/CreditTermsSelect";
-import { CreditLimitInput } from "@/components/admin/CreditLimitInput";
 import { MinOrderPairsInput } from "@/components/admin/MinOrderPairsInput";
 import { RepSelect } from "@/components/admin/RepSelect";
 import { PhoneInput } from "@/components/admin/PhoneInput";
@@ -68,7 +68,6 @@ export function AccountsTable({
                   <th className="px-4 py-2.5 font-semibold">Κινητό WhatsApp</th>
                   <th className="px-4 py-2.5 font-semibold" title="Καθορίζει το ΦΠΑ: ελληνικό ΦΠΑ μόνο για Ελλάδα">Χώρα</th>
                   <th className="px-4 py-2.5 font-semibold">Όροι</th>
-                  <th className="px-4 py-2.5 font-semibold">Όριο πίστωσης</th>
                   <th className="px-4 py-2.5 font-semibold">Εκπρόσωπος</th>
                   <th className="px-4 py-2.5 text-right font-semibold">Συντελεστής τιμής</th>
                   <th className="px-4 py-2.5 text-right font-semibold">Ελάχιστο</th>
@@ -78,7 +77,7 @@ export function AccountsTable({
                 {pageRows.map((account) => (
                   <tr key={account.id} className="border-b border-stone-200 last:border-b-0">
                     <td className="px-4 py-2.5">
-                      <p className="font-medium text-ink">{account.businessName}</p>
+                      <Link href={`/admin/accounts/${account.id}`} className="font-medium text-ink underline decoration-stone-300 underline-offset-4 hover:decoration-ink">{account.businessName}</Link>
                       <p className="text-xs text-ink-soft">{account.contactName} · {account.email}</p>
                     </td>
                     <td className="px-4 py-2.5">
@@ -89,9 +88,6 @@ export function AccountsTable({
                     </td>
                     <td className="px-4 py-2.5">
                       <CreditTermsSelect accountId={account.id} creditTerms={account.creditTerms} businessName={account.businessName} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <CreditLimitInput accountId={account.id} creditLimit={account.creditLimit} businessName={account.businessName} />
                     </td>
                     <td className="px-4 py-2.5">
                       <RepSelect accountId={account.id} repId={account.repId} reps={reps} businessName={account.businessName} />

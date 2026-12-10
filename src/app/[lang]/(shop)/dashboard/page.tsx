@@ -11,7 +11,7 @@ import { getAssortmentsForAccount } from "@/lib/data/assortments";
 import { formatEUR, summarizeOrder, TERMS_LABEL, MIN_ORDER_PAIRS } from "@/lib/pricing";
 import { formatDate, telHref } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge, buyerStatusLabel } from "@/components/ui/StatusBadge";
 import { ReorderButton } from "@/components/dashboard/ReorderButton";
 import { LinkButton } from "@/components/ui/Button";
 import { TextActionLink } from "@/components/ui/TextAction";
@@ -97,7 +97,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
                         <Link href={withLocale(locale, `/dashboard/orders/${order.id}`)} className="font-mono-tab text-sm font-semibold text-ink hover:underline">
                           {order.id}
                         </Link>
-                        <StatusBadge status={order.status} />
+                        <StatusBadge status={order.status} label={buyerStatusLabel(d, order.status)} />
                         {productionCount > 0 && (
                           <span className="border border-court/50 bg-court-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink">
                             {t(d.inProduction, { count: productionCount })}

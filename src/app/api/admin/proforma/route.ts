@@ -4,6 +4,8 @@ import { getStyleById } from "@/lib/data/styles";
 import { getInventoryForStyles } from "@/lib/data/inventory";
 import { buildInvoicePdf } from "@/lib/pdf/buildInvoicePdf";
 import { parseProformaDraft, resolveProforma, ProformaError } from "@/lib/proformaDraft";
+import { getAccountById } from "@/lib/data/accounts";
+import { markQuoteEmailed, saveQuote } from "@/lib/data/quotes";
 import { sendEmail } from "@/lib/email";
 import { buildProformaEmailBody, proformaEmailSubject, textToHtml } from "@/lib/emailTemplates";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -12,8 +14,8 @@ import type { Style } from "@/lib/types";
 /**
  * Renders a custom proforma for the admin's on-the-spot quote builder.
  *
- * READ-ONLY. It reads styles and inventory and returns a PDF. Nothing is inserted, nothing
- * is decremented — see the note at the top of `proformaDraft.ts` for why that matters here.
+ * Saves the quote (so it can be found again and turned into an order) and returns a PDF. It is
+ * still not an order: no stock moves — see the note at the top of `proformaDraft.ts`.
  *
  * Guarded by a session, the admin role, and the `orders.manage` permission. This
  * endpoint prices the whole catalogue at every terms level, so it must never be reachable
@@ -29,8 +31,11 @@ export async function POST(request: Request) {
   if (!(await hasPermission(account.adminRole, "orders.manage"))) return new Response("Forbidden", { status: 403 });
 
   let draft;
+  let accountId: string | undefined;
   try {
-    draft = parseProformaDraft(await request.json());
+    const body = await request.json();
+    draft = parseProformaDraft(body);
+    if (typeof body.accountId === "string" && body.accountId) accountId = (await getAccountById(body.accountId))?.id;
   } catch (err) {
     if (err instanceof ProformaError) return new Response(err.message, { status: 400 });
     return new Response("Malformed request body.", { status: 400 });
@@ -49,6 +54,17 @@ export async function POST(request: Request) {
   } catch (err) {
     if (err instanceof ProformaError) return new Response(err.message, { status: 400 });
     throw err;
+  }
+
+  // Saved before the PDF is drawn, because the saved quote decides the reference printed on it.
+  // A failed save must not cost the owner the document, with the customer perhaps in front of
+  // them, but they are told (the header below).
+  let saved = true;
+  try {
+    resolved.reference = await saveQuote({ draft, resolved, accountId });
+  } catch (err) {
+    saved = false;
+    console.error("[proforma] quote not saved:", err);
   }
 
   let buffer: Buffer;
@@ -107,7 +123,9 @@ export async function POST(request: Request) {
       ],
     });
 
-    return Response.json({ sentTo: to, reference: resolved.reference });
+    if (saved) await markQuoteEmailed(resolved.reference).catch((err) => console.error("[proforma]", err));
+
+    return Response.json({ sentTo: to, reference: resolved.reference, saved });
   }
 
   return new Response(new Uint8Array(buffer), {
@@ -115,6 +133,7 @@ export async function POST(request: Request) {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${resolved.reference}.pdf"`,
       "Cache-Control": "no-store",
+      "X-Quote-Saved": saved ? "1" : "0",
     },
   });
 }

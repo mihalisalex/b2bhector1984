@@ -18,12 +18,13 @@ export interface AdminNavSection {
 
 /**
  * `/admin` is a prefix of every other admin route, so it only lights up on its
- * own page (or an order detail, which has no nav entry of its own). Everything
+ * own page. Everything
  * else also matches its own sub-routes, so `/admin/products/[id]` keeps
  * "Products" highlighted.
  */
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/admin") return pathname === "/admin" || pathname.startsWith("/admin/orders");
+  if (href === "/admin") return pathname === "/admin";
+  if (href === "/admin/quotes" && pathname.startsWith("/admin/proforma")) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
