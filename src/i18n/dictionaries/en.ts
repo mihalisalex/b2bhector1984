@@ -1083,7 +1083,7 @@ const en = {
     newAccountsTitle: "New Wholesale Accounts",
     newAccountsBody: "Ready to apply, or have questions before you do? Reach the accounts team directly.",
     existingBuyersTitle: "Existing Buyers",
-    existingBuyersBody: "Already have an account? Your territory rep is listed on your dashboard and is the fastest way to reach us.",
+    existingBuyersBody: "Already have an account? Your contact at Hector Footwear is shown on your dashboard, with their email and phone.",
     goToDashboard: "Go to your dashboard",
     applicationsReviewed: "Applications reviewed by a real person, not a bot.",
     whatsappAria: "Ask us on WhatsApp",

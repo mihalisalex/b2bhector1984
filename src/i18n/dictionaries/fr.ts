@@ -1008,7 +1008,7 @@ const fr: Dictionary = {
     newAccountsTitle: "Nouveaux Comptes Grossistes",
     newAccountsBody: "Prêt à postuler, ou des questions avant de le faire ? Contactez directement l’équipe des comptes.",
     existingBuyersTitle: "Clients Existants",
-    existingBuyersBody: "Vous avez déjà un compte ? Votre représentant régional est indiqué sur votre tableau de bord, c’est le moyen le plus rapide de nous joindre.",
+    existingBuyersBody: "Vous avez déjà un compte ? Votre contact chez Hector Footwear est indiqué sur votre tableau de bord, avec son e-mail et son téléphone.",
     goToDashboard: "Accéder à votre tableau de bord",
     applicationsReviewed: "Les candidatures sont examinées par une vraie personne, pas par un robot.",
     whatsappAria: "Écrivez-nous sur WhatsApp",

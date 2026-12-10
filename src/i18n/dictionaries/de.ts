@@ -1008,7 +1008,7 @@ const de: Dictionary = {
     newAccountsTitle: "Neue Großhandelskonten",
     newAccountsBody: "Bereit für den Antrag, oder haben Sie vorher Fragen? Erreichen Sie das Kontenteam direkt.",
     existingBuyersTitle: "Bestehende Kunden",
-    existingBuyersBody: "Haben Sie bereits ein Konto? Ihr Gebietsvertreter ist in Ihrem Dashboard aufgeführt und der schnellste Weg, uns zu erreichen.",
+    existingBuyersBody: "Haben Sie bereits ein Konto? Ihren Ansprechpartner bei Hector Footwear finden Sie mit E-Mail und Telefon in Ihrem Dashboard.",
     goToDashboard: "Zu Ihrem Dashboard",
     applicationsReviewed: "Anträge werden von einer echten Person geprüft, nicht von einem Bot.",
     whatsappAria: "Fragen Sie uns per WhatsApp",
