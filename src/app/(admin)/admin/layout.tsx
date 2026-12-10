@@ -7,29 +7,38 @@ import "@/app/globals.css";
 
 const NAV_SECTIONS: AdminNavSection[] = [
   {
-    title: "Καθημερινά",
+    title: "Πωλήσεις",
     items: [
       { href: "/admin", label: "Παραγγελίες" },
       { href: "/admin/applications", label: "Αιτήσεις" },
+      { href: "/admin/accounts", label: "Πελάτες" },
+      { href: "/admin/proforma", label: "Προτιμολόγιο" },
+    ],
+  },
+  {
+    title: "Παπούτσια",
+    items: [
       { href: "/admin/products", label: "Προϊόντα" },
       { href: "/admin/seasons", label: "Σεζόν" },
-      { href: "/admin/accounts", label: "Πελάτες" },
+      { href: "/admin/catalogue", label: "Κατάλογος PDF" },
+    ],
+  },
+  {
+    title: "Επικοινωνία",
+    items: [
       { href: "/admin/invite", label: "Πρόσκληση καταστήματος" },
       { href: "/admin/buyer-emails", label: "Emails πελατών" },
-      { href: "/admin/proforma", label: "Προτιμολόγιο" },
-      { href: "/admin/catalogue", label: "Κατάλογος PDF" },
     ],
   },
   {
     title: "Περισσότερα",
     collapsible: true,
     items: [
-      { href: "/admin/content", label: "Περιεχόμενο" },
+      { href: "/admin/content", label: "Αρχική σελίδα" },
       { href: "/admin/journal", label: "Άρθρα" },
       { href: "/admin/seo", label: "SEO" },
       { href: "/admin/analytics", label: "Στατιστικά" },
       { href: "/admin/sales-reps", label: "Εκπρόσωποι" },
-      { href: "/admin/suppliers", label: "Προμηθευτές" },
       { href: "/admin/audit-log", label: "Ιστορικό ενεργειών" },
       { href: "/admin/permissions", label: "Δικαιώματα" },
     ],

@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateAccountPhoneAction } from "@/lib/adminActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -25,14 +26,16 @@ export function PhoneInput({ accountId, phone, businessName }: { accountId: stri
   }, [state]);
 
   return (
-    <form action={formAction}>
+    <form onSubmit={keepFields(formAction)}>
       <input
         name="phone"
         type="tel"
         defaultValue={phone}
         placeholder="+30 691 234 5678"
         aria-label={`WhatsApp phone for ${businessName}`}
-        onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+        onBlur={(e) => {
+          if (e.currentTarget.value !== e.currentTarget.defaultValue) e.currentTarget.form?.requestSubmit();
+        }}
         className="w-40 border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus-visible:border-signal"
       />
     </form>

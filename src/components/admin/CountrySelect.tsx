@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateAccountCountryAction } from "@/lib/adminActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -32,7 +33,7 @@ export function CountrySelect({
   }, [state]);
 
   return (
-    <form action={formAction} className="inline-flex">
+    <form onSubmit={keepFields(formAction)} className="inline-flex">
       <select
         name="country"
         defaultValue={country ?? "GR"}

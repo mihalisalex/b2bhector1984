@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateAccountMinOrderPairsAction } from "@/lib/adminActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -29,7 +30,7 @@ export function MinOrderPairsInput({
   }, [state]);
 
   return (
-    <form action={formAction} className="inline-flex items-center gap-1">
+    <form onSubmit={keepFields(formAction)} className="inline-flex items-center gap-1">
       <input
         name="minOrderPairs"
         type="number"
@@ -39,7 +40,9 @@ export function MinOrderPairsInput({
         defaultValue={minOrderPairs ?? ""}
         placeholder={String(MIN_ORDER_PAIRS)}
         aria-label={`Minimum order (pairs) for ${businessName}`}
-        onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+        onBlur={(e) => {
+          if (e.currentTarget.value !== e.currentTarget.defaultValue) e.currentTarget.form?.requestSubmit();
+        }}
         className="font-mono-tab w-16 border border-stone-300 bg-white px-2 py-1 text-right text-sm outline-none placeholder:text-ink-soft/50 focus-visible:border-signal"
       />
       <span className="text-xs text-ink-soft">pr</span>

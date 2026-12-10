@@ -4,7 +4,6 @@ import { getSeoSettings } from "@/lib/data/seoSettings";
 import { getAllEntityMeta, type SeoEntityMeta } from "@/lib/data/seoEntityMeta";
 import { getAllCollections } from "@/lib/data/collections";
 import { getAllBrands } from "@/lib/data/brands";
-import { getAllSuppliers } from "@/lib/data/suppliers";
 import { getSeasonSettings } from "@/lib/data/seasonSettings";
 import { CATEGORY_LABEL } from "@/lib/data/styleLabels";
 import { PUBLIC_PAGES } from "@/lib/seoRoutes";
@@ -14,13 +13,12 @@ import type { Category } from "@/lib/types";
 const CATEGORIES: Category[] = ["loafers", "wedding", "sneakers", "sandals", "boots", "formal", "anatomic"];
 
 export default async function SeoPagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const [{ page }, settings, overrides, collections, brands, suppliers, seasons, account] = await Promise.all([
+  const [{ page }, settings, overrides, collections, brands, seasons, account] = await Promise.all([
     searchParams,
     getSeoSettings(),
     getAllEntityMeta(),
     getAllCollections(),
     getAllBrands(),
-    getAllSuppliers(),
     getSeasonSettings(),
     getCurrentAccount(),
   ]);
@@ -28,8 +26,8 @@ export default async function SeoPagesPage({ searchParams }: { searchParams: Pro
 
   const groups: EntityGroup[] = [
     {
-      heading: "Landing pages",
-      blurb: "The seven publicly indexable pages.",
+      heading: "Βασικές σελίδες",
+      blurb: "Οι δημόσιες σελίδες του site.",
       targets: PUBLIC_PAGES.map((publicPage) => ({
         type: "page" as const,
         key: publicPage.path,
@@ -41,8 +39,8 @@ export default async function SeoPagesPage({ searchParams }: { searchParams: Pro
       })),
     },
     {
-      heading: "Categories",
-      blurb: "Filtered catalogue views.",
+      heading: "Κατηγορίες",
+      blurb: "Κατηγορίες του καταλόγου.",
       targets: CATEGORIES.map((category) => ({
         type: "category" as const,
         key: category,
@@ -54,8 +52,8 @@ export default async function SeoPagesPage({ searchParams }: { searchParams: Pro
       })),
     },
     {
-      heading: "Seasons",
-      blurb: "Seasonal collection views.",
+      heading: "Σεζόν",
+      blurb: "Οι σελίδες των σεζόν.",
       targets: (["summer", "winter"] as const).map((season) => ({
         type: "season" as const,
         key: season,
@@ -97,22 +95,6 @@ export default async function SeoPagesPage({ searchParams }: { searchParams: Pro
         path: `/catalogue?brand=${brand.id}`,
         defaultTitle: `${brand.name} — Wholesale`,
         defaultDescription: `${brand.name} footwear, wholesale only. Box-only ordering and trade terms for approved accounts.`,
-        gated: true,
-      })),
-    });
-  }
-
-  if (suppliers.length > 0) {
-    groups.push({
-      heading: "Suppliers",
-      blurb: "Internal — not public URLs, but kept here so every entity has one place for its metadata.",
-      targets: suppliers.map((supplier) => ({
-        type: "supplier" as const,
-        key: supplier.id,
-        label: supplier.name,
-        path: `/admin/suppliers`,
-        defaultTitle: supplier.name,
-        defaultDescription: `Supplier record for ${supplier.name}.`,
         gated: true,
       })),
     });

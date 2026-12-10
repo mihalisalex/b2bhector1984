@@ -1,9 +1,10 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateAccountCreditTermsAction } from "@/lib/adminActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
-import { TERMS_LABEL } from "@/lib/pricing";
+import { TERMS_EL } from "@/lib/orderLabels";
 import type { FormState } from "@/lib/actions";
 import type { CreditTerms } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export function CreditTermsSelect({
   }, [state]);
 
   return (
-    <form action={formAction} className="inline-flex">
+    <form onSubmit={keepFields(formAction)} className="inline-flex">
       <select
         name="creditTerms"
         defaultValue={creditTerms}
@@ -37,7 +38,7 @@ export function CreditTermsSelect({
         className="border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus-visible:border-signal"
       >
         {OPTIONS.map((t) => (
-          <option key={t} value={t}>{TERMS_LABEL[t]}</option>
+          <option key={t} value={t}>{TERMS_EL[t]}</option>
         ))}
       </select>
     </form>

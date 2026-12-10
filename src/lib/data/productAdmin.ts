@@ -8,7 +8,7 @@ import { getInventoryTotalsForStyles } from "@/lib/data/inventory";
 import { listDocumentsForStyle } from "@/lib/data/styleDocuments";
 import { getBoxType } from "@/lib/data/boxTypes";
 import { toDbId } from "@/lib/data/dbIds";
-import type { ProductStatus, Style } from "@/lib/types";
+import type { BoxTypeId, ProductStatus, Style } from "@/lib/types";
 
 /**
  * Full detail load for the admin product editor — resolves every join the
@@ -167,7 +167,7 @@ export async function listProductsForAdmin(params: ProductListParams): Promise<P
       case "stock_desc":
         return b.onHand - a.onHand;
       case "alphabetical":
-        return a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name, "el", { numeric: true });
       case "newest":
       default:
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -279,89 +279,6 @@ export async function getCustomerGroupPrices(styleId: string): Promise<{ id: str
   return (data ?? []).map((r) => ({ id: r.id, groupName: r.group_name, price: r.price }));
 }
 
-export async function setCustomerGroupPrice(styleId: string, groupName: string, price: number): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("customer_group_prices")
-    .upsert({ style_id: styleId, group_name: groupName, price }, { onConflict: "style_id,group_name" });
-  if (error) throw new Error(`customer_group_prices: ${error.message}`);
-}
-
-export async function deleteCustomerGroupPrice(id: string): Promise<void> {
-  const { error } = await supabaseAdmin.from("customer_group_prices").delete().eq("id", id);
-  if (error) throw new Error(`customer_group_prices: ${error.message}`);
-}
-
-// ---------------------------------------------------------------------------
-// Shipping tab
-// ---------------------------------------------------------------------------
-
-export interface ShippingInput {
-  /** Grams per pair (migration 0042); undefined clears it. */
-  weightG?: number;
-  lengthCm?: number;
-  widthCm?: number;
-  heightCm?: number;
-  shippingClass: string;
-  freightClass?: string;
-  hazardous: boolean;
-  packageLengthCm?: number;
-  packageWidthCm?: number;
-  packageHeightCm?: number;
-}
-
-export async function updateStyleShipping(styleId: string, input: ShippingInput): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("styles")
-    .update({
-      weight_g: input.weightG ?? null,
-      length_cm: input.lengthCm ?? null,
-      width_cm: input.widthCm ?? null,
-      height_cm: input.heightCm ?? null,
-      shipping_class: input.shippingClass,
-      freight_class: input.freightClass ?? null,
-      hazardous: input.hazardous,
-      package_length_cm: input.packageLengthCm ?? null,
-      package_width_cm: input.packageWidthCm ?? null,
-      package_height_cm: input.packageHeightCm ?? null,
-    })
-    .eq("id", styleId);
-  if (error) throw new Error(`styles: ${error.message}`);
-}
-
-// ---------------------------------------------------------------------------
-// Inventory-meta tab (identifiers + thresholds; on-hand levels live in inventory.ts)
-// ---------------------------------------------------------------------------
-
-export interface InventoryMetaInput {
-  barcode?: string;
-  gtin?: string;
-  upc?: string;
-  mpn?: string;
-  lowStockThreshold: number;
-  trackInventory: boolean;
-  allowBackorder: boolean;
-  backorderMode: "made_to_order" | "pre_order";
-  incomingStock: number;
-}
-
-export async function updateStyleInventoryMeta(styleId: string, input: InventoryMetaInput): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("styles")
-    .update({
-      barcode: input.barcode ?? null,
-      gtin: input.gtin ?? null,
-      upc: input.upc ?? null,
-      mpn: input.mpn ?? null,
-      low_stock_threshold: input.lowStockThreshold,
-      track_inventory: input.trackInventory,
-      allow_backorder: input.allowBackorder,
-      backorder_mode: input.backorderMode,
-      incoming_stock: input.incomingStock,
-    })
-    .eq("id", styleId);
-  if (error) throw new Error(`styles: ${error.message}`);
-}
-
 // ---------------------------------------------------------------------------
 // SEO tab
 // ---------------------------------------------------------------------------
@@ -428,7 +345,7 @@ export async function updateStyleSlug(styleId: string, slug: string): Promise<st
   const { error } = await supabaseAdmin.from("styles").update({ slug }).eq("id", styleId);
   if (error) {
     // 23505 = unique_violation on styles.slug.
-    if (error.code === "23505") throw new Error(`The slug "${slug}" is already used by another product.`);
+    if (error.code === "23505") throw new Error(`Η διεύθυνση «${slug}» χρησιμοποιείται ήδη σε άλλο προϊόν.`);
     throw new Error(`styles: ${error.message}`);
   }
   return previous;
@@ -438,28 +355,15 @@ export async function updateStyleSlug(styleId: string, slug: string): Promise<st
 // Visibility tab
 // ---------------------------------------------------------------------------
 
-export async function updateStyleVisibility(
-  styleId: string,
-  status: ProductStatus,
-  featured: boolean,
-  publishAt?: string,
-  newArrival?: boolean,
-): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("styles")
-    .update({ status, featured, new_arrival: newArrival ?? false, publish_at: publishAt ?? null })
-    .eq("id", styleId);
-  if (error) throw new Error(`styles: ${error.message}`);
-}
-
 /** One or two fields from the product list or the main editor, leaving everything else alone. */
 export async function updateStyleQuickFields(
   styleId: string,
-  fields: { status?: ProductStatus; season?: Style["season"]; newArrival?: boolean },
+  fields: { status?: ProductStatus; season?: Style["season"]; newArrival?: boolean; weightG?: number | null },
 ): Promise<void> {
   const update: Record<string, unknown> = {};
   if (fields.status) update.status = fields.status;
   if (fields.season) update.season = fields.season;
+  if (fields.weightG !== undefined) update.weight_g = fields.weightG;
   if (fields.newArrival !== undefined) update.new_arrival = fields.newArrival;
   const { error } = await supabaseAdmin.from("styles").update(update).eq("id", styleId);
   if (error) throw new Error(`styles: ${error.message}`);
@@ -468,7 +372,7 @@ export async function updateStyleQuickFields(
 /** The translated copy, written side by side with the English in the main editor. Blank Greek is stored as null so the English fallback applies. */
 export async function updateStyleCopy(
   styleId: string,
-  copy: { taglineEl: string; descriptionEl: string; materialsEl: string[]; featuresEl: string[]; lastNoteEl: string; features: string[]; lastNote: string },
+  copy: { taglineEl: string; descriptionEl: string; materialsEl: string[]; featuresEl: string[]; features: string[] },
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("styles")
@@ -477,9 +381,7 @@ export async function updateStyleCopy(
       description_el: copy.descriptionEl || null,
       materials_el: copy.materialsEl.length ? copy.materialsEl : null,
       features_el: copy.featuresEl.length ? copy.featuresEl : null,
-      last_note_el: copy.lastNoteEl || null,
       features: copy.features,
-      last_note: copy.lastNote || null,
     })
     .eq("id", styleId);
   if (error) throw new Error(`styles: ${error.message}`);
@@ -487,12 +389,14 @@ export async function updateStyleCopy(
 
 /** A product's own colour: every style is one colour, shown on its card and sibling links. */
 export async function setStyleColour(styleId: string, localId: string | undefined, name: string, swatch: string): Promise<void> {
+  // Stored in capitals like every other colour, so the catalogue's filter doesn't list one twice.
+  const colour = name.trim().toUpperCase();
   if (localId) {
-    const { error } = await supabaseAdmin.from("colorways").update({ name, swatch_1: swatch }).eq("id", toDbId(styleId, localId));
+    const { error } = await supabaseAdmin.from("colorways").update({ name: colour, swatch_1: swatch }).eq("id", toDbId(styleId, localId));
     if (error) throw new Error(`colorways: ${error.message}`);
     return;
   }
-  await addColorway(styleId, "c1", { name, skuSuffix: "", swatch1: swatch });
+  await addColorway(styleId, "c1", { name: colour, skuSuffix: "", swatch1: swatch });
 }
 
 // ---------------------------------------------------------------------------
@@ -508,17 +412,6 @@ export async function getStyleAttributes(styleId: string): Promise<{ id: string;
   return (data ?? []).map((r) => ({ id: r.id, key: r.key, value: r.value, sortOrder: r.sort_order }));
 }
 
-export async function addStyleAttribute(styleId: string, key: string, value: string): Promise<void> {
-  const { count } = await supabaseAdmin.from("style_attributes").select("id", { count: "exact", head: true }).eq("style_id", styleId);
-  const { error } = await supabaseAdmin.from("style_attributes").insert({ style_id: styleId, key, value, sort_order: count ?? 0 });
-  if (error) throw new Error(`style_attributes: ${error.message}`);
-}
-
-export async function deleteStyleAttribute(attributeId: string): Promise<void> {
-  const { error } = await supabaseAdmin.from("style_attributes").delete().eq("id", attributeId);
-  if (error) throw new Error(`style_attributes: ${error.message}`);
-}
-
 // ---------------------------------------------------------------------------
 // Related products tab
 // ---------------------------------------------------------------------------
@@ -530,18 +423,6 @@ export async function getStyleRelations(styleId: string): Promise<{ id: string; 
     return [];
   }
   return (data ?? []).map((r) => ({ id: r.id, relatedStyleId: r.related_style_id, relationType: r.relation_type, sortOrder: r.sort_order }));
-}
-
-export async function addStyleRelation(styleId: string, relatedStyleId: string, relationType: string): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("style_relations")
-    .upsert({ style_id: styleId, related_style_id: relatedStyleId, relation_type: relationType }, { onConflict: "style_id,related_style_id,relation_type" });
-  if (error) throw new Error(`style_relations: ${error.message}`);
-}
-
-export async function deleteStyleRelation(relationId: string): Promise<void> {
-  const { error } = await supabaseAdmin.from("style_relations").delete().eq("id", relationId);
-  if (error) throw new Error(`style_relations: ${error.message}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -595,25 +476,6 @@ export async function addColorway(styleId: string, localId: string, input: Color
   if (error) throw new Error(`colorways: ${error.message}`);
 }
 
-export async function updateColorway(styleId: string, localId: string, input: ColorwayInput): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("colorways")
-    .update(colorwayFields(input))
-    .eq("id", toDbId(styleId, localId));
-  if (error) throw new Error(`colorways: ${error.message}`);
-}
-
-export async function deleteColorway(styleId: string, localId: string): Promise<{ error?: string }> {
-  const { error } = await supabaseAdmin.from("colorways").delete().eq("id", toDbId(styleId, localId));
-  if (error) {
-    if (error.message.includes("violates foreign key constraint")) {
-      return { error: "This variant has order history and can't be deleted — it's part of a permanent order record." };
-    }
-    return { error: error.message };
-  }
-  return {};
-}
-
 // ---------------------------------------------------------------------------
 // Create / archive / delete product
 // ---------------------------------------------------------------------------
@@ -627,11 +489,9 @@ export interface CreateStyleInput {
   season: Style["season"];
   gender: Style["gender"];
   availability: Style["availability"];
-  tagline: string;
-  description: string;
   basePrice: number;
   msrp: number;
-  costPrice: number;
+  box: BoxTypeId;
 }
 
 export async function createStyle(input: CreateStyleInput): Promise<void> {
@@ -644,79 +504,65 @@ export async function createStyle(input: CreateStyleInput): Promise<void> {
     season: input.season,
     gender: input.gender,
     availability: input.availability,
-    tagline: input.tagline,
-    description: input.description,
+    tagline: "",
+    description: "",
     materials: [],
     base_price: input.basePrice,
     msrp: input.msrp,
-    cost_price: input.costPrice,
+    // The column's own default is all three boxes, which put three boxes on sale for every new shoe.
+    available_box_types: [input.box],
     status: "draft",
   });
   if (error) throw new Error(`styles: ${error.message}`);
 }
 
-/** Clones a product's core fields and colorways into a new draft product — a common PIM
- * expectation this module was missing. The clone always lands as `status: "draft"` /
- * unfeatured so it never appears live until the admin reviews and publishes it. */
-export async function duplicateStyle(styleId: string): Promise<{ id: string } | { error: string }> {
-  const { data: original, error: fetchError } = await supabaseAdmin.from("styles").select("*").eq("id", styleId).single();
-  if (fetchError || !original) return { error: "Product not found." };
+/** `slug`, or `slug-2`, `slug-3`… if another product already has it. */
+export async function freeSlug(slug: string): Promise<string> {
+  const { data, error } = await supabaseAdmin.from("styles").select("slug").like("slug", `${slug}%`);
+  if (error) throw new Error(`styles: ${error.message}`);
+  const taken = new Set((data ?? []).map((r) => r.slug as string));
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? slug : `${slug}-${n}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
 
-  const { data: colorwayRows, error: colorwayError } = await supabaseAdmin
-    .from("colorways")
-    .select("*")
-    .eq("style_id", styleId);
-  if (colorwayError) return { error: `colorways: ${colorwayError.message}` };
+/**
+ * An existing shoe in a new colour: a draft with the same texts, prices, box and weight. What
+ * describes the old colour alone is left behind: photos, search title and description, address.
+ */
+export async function createColourOfStyle(
+  sourceId: string,
+  input: { id: string; slug: string; styleNumber: string; name: string; colour: string; swatch: string },
+): Promise<void> {
+  const { data: original, error: fetchError } = await supabaseAdmin.from("styles").select("*").eq("id", sourceId).single();
+  if (fetchError || !original) throw new Error("Το αρχικό προϊόν δεν βρέθηκε.");
 
-  const newId = `st-${crypto.randomUUID().slice(0, 8)}`;
-  let slug = `${original.slug}-copy`;
-  let styleNumber = `${original.style_number}-COPY`;
-  for (let attempt = 2; attempt <= 20; attempt++) {
-    const { count } = await supabaseAdmin
-      .from("styles")
-      .select("id", { count: "exact", head: true })
-      .or(`slug.eq.${slug},style_number.eq.${styleNumber}`);
-    if (!count) break;
-    slug = `${original.slug}-copy-${attempt}`;
-    styleNumber = `${original.style_number}-COPY-${attempt}`;
+  const copy: Record<string, unknown> = { ...original };
+  // Set by the database itself.
+  for (const key of ["created_at", "search_vector"]) delete copy[key];
+  for (const key of [
+    "seo_title", "meta_description", "focus_keyword", "canonical_url", "og_title", "og_description", "og_image_url",
+    "twitter_title", "twitter_description", "twitter_image_url", "structured_data", "barcode", "gtin", "upc", "mpn", "publish_at",
+  ]) {
+    copy[key] = null;
   }
 
-  const { id: _id, slug: _slug, style_number: _styleNumber, created_at: _createdAt, ...rest } = original;
-  void _id;
-  void _slug;
-  void _styleNumber;
-  void _createdAt;
-
-  const { error: insertError } = await supabaseAdmin.from("styles").insert({
-    ...rest,
-    id: newId,
-    slug,
-    style_number: styleNumber,
-    name: `${original.name} (Copy)`,
+  const { error } = await supabaseAdmin.from("styles").insert({
+    ...copy,
+    id: input.id,
+    slug: input.slug,
+    style_number: input.styleNumber,
+    name: input.name,
+    seo_keywords: [],
+    secondary_keywords: [],
+    robots: "index,follow",
     status: "draft",
     featured: false,
     new_arrival: false,
-    publish_at: null,
   });
-  if (insertError) return { error: `styles: ${insertError.message}` };
-
-  if (colorwayRows && colorwayRows.length > 0) {
-    const newColorways = colorwayRows.map((c, i) => {
-      const { id: _cid, style_id: _sid, ...colorwayRest } = c;
-      void _cid;
-      void _sid;
-      return { ...colorwayRest, id: toDbId(newId, `c${i + 1}`), style_id: newId };
-    });
-    const { error: colorwayInsertError } = await supabaseAdmin.from("colorways").insert(newColorways);
-    if (colorwayInsertError) return { error: `colorways: ${colorwayInsertError.message}` };
-  }
-
-  return { id: newId };
-}
-
-export async function archiveStyle(styleId: string): Promise<void> {
-  const { error } = await supabaseAdmin.from("styles").update({ status: "archived" }).eq("id", styleId);
   if (error) throw new Error(`styles: ${error.message}`);
+  await setStyleColour(input.id, undefined, input.colour, input.swatch);
 }
 
 /** Real hard delete — the DB itself blocks this (FK restrict) if the style has order history. */
@@ -724,29 +570,9 @@ export async function deleteStyle(styleId: string): Promise<{ error?: string }> 
   const { error } = await supabaseAdmin.from("styles").delete().eq("id", styleId);
   if (error) {
     if (error.message.includes("violates foreign key constraint")) {
-      return { error: "This product has order history and can't be permanently deleted — archive it instead." };
+      return { error: "Υπάρχει σε παραγγελίες, οπότε δεν διαγράφεται. Βάλε το σε «Αποσύρθηκε»." };
     }
     return { error: error.message };
   }
   return {};
-}
-
-/**
- * How many styles still have no Greek tagline or description.
- *
- * The go/no-go figure for the Greek launch, so it is deliberately catalogue-wide and
- * unaffected by whatever filter the admin currently has applied — a number that changes
- * meaning depending on the page you are looking at is not a number you can gate a launch on.
- *
- * Returns 0 rather than throwing if migration 0037 hasn't run: the same graceful-degradation
- * rule every post-0001 read in this app follows. A missing column here must not take down
- * the product list.
- */
-export async function countStylesMissingGreekCopy(): Promise<number> {
-  const { count, error } = await supabaseAdmin
-    .from("styles")
-    .select("id", { count: "exact", head: true })
-    .or("tagline_el.is.null,description_el.is.null");
-  if (error) return 0;
-  return count ?? 0;
 }

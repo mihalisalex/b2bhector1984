@@ -223,7 +223,10 @@ function AdminNav({ sections, pathname }: { sections: AdminNavSection[]; pathnam
             {list}
           </details>
         ) : (
-          <div key={section.title}>{list}</div>
+          <div key={section.title}>
+            <p className="px-3 text-xs text-stone-300/50">{section.title}</p>
+            {list}
+          </div>
         );
       })}
     </nav>

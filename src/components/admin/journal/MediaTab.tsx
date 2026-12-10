@@ -26,7 +26,7 @@ export function MediaTab({ post }: { post: JournalPost }) {
       <ImageUploadForm
         createUploadTarget={createJournalImageUploadUrlAction.bind(null, post.id)}
         finalizeUpload={finalizeJournalImageUploadAction.bind(null, post.id)}
-        buttonLabel={post.featuredImageUrl ? "Upload & replace" : "Upload image"}
+        buttonLabel={post.featuredImageUrl ? "Αλλαγή φωτογραφίας" : "Ανέβασμα φωτογραφίας"}
       />
     </div>
   );

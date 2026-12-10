@@ -22,7 +22,7 @@ export default async function AdminAccountsPage() {
           Κανένας ενεργός πελάτης ακόμα.
         </div>
       ) : (
-        <AccountsTable accounts={accounts} reps={reps} countries={countryOptions("en", "Other")} />
+        <AccountsTable accounts={accounts} reps={reps} countries={countryOptions("el", "Άλλη")} />
       )}
     </div>
   );

@@ -2,54 +2,28 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { formatEUR } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
 import { toCsv } from "@/lib/csv";
 import { useToastResult } from "@/components/ui/ToastProvider";
 import {
-  duplicateProductAction,
   setProductQuickFieldAction,
   bulkAdjustPriceAction,
-  bulkArchiveAction,
   bulkDeleteAction,
-  bulkAddTagAction,
   bulkUpdateStatusAction,
 } from "@/lib/productActions";
-import { hasGreekCopy, missingGreekFields } from "@/lib/localizeStyle";
+import { hasGreekCopy } from "@/lib/localizeStyle";
 import { campaignImageUrl } from "@/lib/campaignEmail";
 import type { ProductRow } from "@/lib/data/productAdmin";
-import type { ProductStatus, Style } from "@/lib/types";
+import { categoryName, PRODUCT_SEASONS, PRODUCT_STATUSES } from "@/lib/productLabels";
+import type { FormState } from "@/lib/actions";
+import type { ProductStatus, Season, Style } from "@/lib/types";
 
-const STATUS_LABEL: Record<ProductStatus | "out_of_stock", string> = {
-  active: "Ενεργό",
-  draft: "Πρόχειρο",
-  archived: "Αρχειοθετημένο",
-  private: "Ιδιωτικό",
-  out_of_stock: "Εξαντλημένο",
-};
+type BulkMode = "status" | "price" | "delete";
 
-const CATEGORY_GREEK: Record<string, string> = {
-  boots: "Μπότες",
-  formal: "Επίσημα",
-  wedding: "Γαμπριάτικα",
-  loafers: "Loafers",
-  sneakers: "Sneakers",
-  anatomic: "Ανατομικά",
-  sandals: "Σανδάλια",
-};
+const SELECT = "border border-stone-300 bg-white px-2 py-1.5 text-sm outline-none focus-visible:border-signal";
 
-const STATUS_CLASS: Record<ProductStatus | "out_of_stock", string> = {
-  active: "bg-positive-100 text-positive",
-  draft: "bg-stone-200 text-ink-soft",
-  archived: "bg-court-100 text-court",
-  private: "bg-stone-200 text-ink-soft",
-  out_of_stock: "bg-ember-100 text-ember",
-};
-
-type BulkMode = "status" | "archive" | "delete" | "price" | "tag";
-
-export function ProductsBrowser({ items }: { items: ProductRow[] }) {
+export function ProductsBrowser({ items, closedSeasons }: { items: ProductRow[]; closedSeasons: Season[] }) {
   // Fixed once per mount: reading the clock during render is impure.
   const [renderedAt] = useState(() => Date.now());
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -57,10 +31,8 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
   const [bulkStatus, setBulkStatus] = useState<ProductStatus>("active");
   const [bulkPriceMode, setBulkPriceMode] = useState<"set" | "increase_pct" | "decrease_pct">("increase_pct");
   const [bulkPriceValue, setBulkPriceValue] = useState("10");
-  const [bulkTag, setBulkTag] = useState("");
   const [isPending, startTransition] = useTransition();
   const showResult = useToastResult();
-  const router = useRouter();
 
   // Drop any selected id no longer in the current (filtered/paginated) list —
   // otherwise a bulk action after changing filters/pages can silently act on
@@ -75,10 +47,6 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
   }, [items]);
 
   const allSelected = items.length > 0 && items.every((i) => selected.has(i.id));
-  // Counted over the page being shown, matching "{n} shown" beside it — a total across the
-  // whole catalogue would contradict the number next to it whenever a filter is applied.
-  // The catalogue-wide figure is on the page header, which knows the unfiltered total.
-  const missingGreekCount = items.filter((i) => !hasGreekCopy(i)).length;
 
   function toggleAll() {
     setSelected(allSelected ? new Set() : new Set(items.map((i) => i.id)));
@@ -93,6 +61,10 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
     });
   }
 
+  function quickSave(id: string, fields: Parameters<typeof setProductQuickFieldAction>[1]) {
+    startTransition(async () => showResult(await setProductQuickFieldAction(id, fields)));
+  }
+
   function applyBulk() {
     const ids = Array.from(selected);
     if (bulkMode === "delete" && !confirm(
@@ -100,22 +72,16 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
       `Οι παλιές παραγγελίες κρατούν τις γραμμές τους, αλλά το προϊόν θα φαίνεται διαγραμμένο.`,
     )) return;
     startTransition(async () => {
-      let result;
+      let result: FormState;
       switch (bulkMode) {
         case "status":
           result = await bulkUpdateStatusAction(ids, bulkStatus);
-          break;
-        case "archive":
-          result = await bulkArchiveAction(ids);
           break;
         case "delete":
           result = await bulkDeleteAction(ids);
           break;
         case "price":
           result = await bulkAdjustPriceAction(ids, bulkPriceMode, Number(bulkPriceValue) || 0);
-          break;
-        case "tag":
-          result = await bulkAddTagAction(ids, bulkTag);
           break;
       }
       showResult(result);
@@ -205,56 +171,30 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-ink-soft">
-            {selected.size > 0 ? `${selected.size} επιλεγμένα` : `${items.length} σε αυτή τη σελίδα`}
-          </span>
-          {missingGreekCount > 0 && <span className="text-sm text-ember">{missingGreekCount} χωρίς ελληνικά</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={exportGreekCopyCsv}
-            className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-          >
-            Αρχείο ελληνικών (CSV)
-          </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-          >
-            Εξαγωγή (CSV)
-          </button>
-        </div>
-      </div>
-
       {selected.size > 0 && (
         <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-3 border border-stone-300 bg-stone-100 px-4 py-3 shadow-sm">
+          <span className="text-sm font-semibold text-ink">{selected.size} επιλεγμένα</span>
           <select
             value={bulkMode}
             onChange={(e) => setBulkMode(e.target.value as BulkMode)}
-            className="border border-stone-300 bg-white px-2 py-1.5 text-xs outline-none focus-visible:border-signal"
+            className="border border-stone-300 bg-white px-2 py-1.5 text-sm outline-none focus-visible:border-signal"
             aria-label="Μαζική ενέργεια"
           >
             <option value="status">Αλλαγή κατάστασης</option>
             <option value="price">Αλλαγή τιμής</option>
-            <option value="archive">Αρχειοθέτηση</option>
-            <option value="tag">Προσθήκη ετικέτας</option>
             <option value="delete">Διαγραφή</option>
           </select>
 
           {bulkMode === "status" && (
-            <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as ProductStatus)} className="border border-stone-300 bg-white px-2 py-1.5 text-xs">
-              <option value="active">Ενεργό</option>
-              <option value="draft">Πρόχειρο</option>
-              <option value="archived">Αρχειοθετημένο</option>
+            <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value as ProductStatus)} className="border border-stone-300 bg-white px-2 py-1.5 text-sm">
+              {PRODUCT_STATUSES.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </select>
           )}
           {bulkMode === "price" && (
             <>
-              <select value={bulkPriceMode} onChange={(e) => setBulkPriceMode(e.target.value as typeof bulkPriceMode)} className="border border-stone-300 bg-white px-2 py-1.5 text-xs">
+              <select value={bulkPriceMode} onChange={(e) => setBulkPriceMode(e.target.value as typeof bulkPriceMode)} className="border border-stone-300 bg-white px-2 py-1.5 text-sm">
                 <option value="increase_pct">Αύξηση %</option>
                 <option value="decrease_pct">Μείωση %</option>
                 <option value="set">Συγκεκριμένη τιμή (€)</option>
@@ -263,26 +203,17 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
                 type="number"
                 value={bulkPriceValue}
                 onChange={(e) => setBulkPriceValue(e.target.value)}
-                className="w-24 border border-stone-300 bg-white px-2 py-1.5 text-xs"
+                className="w-24 border border-stone-300 bg-white px-2 py-1.5 text-sm"
                 aria-label="Τιμή"
               />
             </>
-          )}
-          {bulkMode === "tag" && (
-            <input
-              type="text"
-              value={bulkTag}
-              onChange={(e) => setBulkTag(e.target.value)}
-              placeholder="ετικέτα"
-              className="w-32 border border-stone-300 bg-white px-2 py-1.5 text-xs"
-            />
           )}
 
           <button
             type="button"
             onClick={applyBulk}
             disabled={isPending}
-            className={`px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-50 ${
+            className={`px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50 ${
               bulkMode === "delete" ? "bg-ember hover:bg-ember/85" : "bg-ink hover:bg-ink/85"
             }`}
           >
@@ -291,20 +222,19 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
         </div>
       )}
 
-      <div className="scroll-thin overflow-x-auto border border-stone-300 bg-white">
-        <table className="w-full min-w-[920px] border-collapse text-sm">
+      <div className="overflow-x-auto border border-stone-300 bg-white">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-stone-300 text-left text-xs text-ink-soft">
               <th className="px-3 py-3">
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label="Επιλογή όλων" />
               </th>
               <th className="px-3 py-3 font-medium">Προϊόν</th>
-              <th className="px-3 py-3 font-medium">Κατηγορία</th>
-              <th className="px-3 py-3 font-medium">Σεζόν</th>
+              <th className="hidden px-3 py-3 font-medium lg:table-cell">Κατηγορία</th>
               <th className="px-3 py-3 text-right font-medium">Χονδρική</th>
-              <th className="px-3 py-3 text-right font-medium">Λιανική</th>
-              <th className="px-3 py-3 text-center font-medium">Νέο</th>
-              <th className="px-3 py-3 font-medium">Κατάσταση</th>
+              <th className="hidden px-3 py-3 font-medium md:table-cell">Σεζόν</th>
+              <th className="hidden px-3 py-3 font-medium md:table-cell">Κατάσταση</th>
+              <th className="hidden px-3 py-3 text-center font-medium lg:table-cell">Νέο</th>
               <th className="px-3 py-3" />
             </tr>
           </thead>
@@ -330,79 +260,86 @@ export function ProductsBrowser({ items }: { items: ProductRow[] }) {
                         <span className="block font-medium text-ink hover:underline">{p.name}</span>
                         <span className="block text-xs text-ink-soft">
                           {p.styleNumber}
-                          {!hasGreekCopy(p) && <span title={`Λείπουν: ${missingGreekFields(p).join(", ")}`} className="text-ember"> · λείπουν ελληνικά</span>}
+                          {p.status !== "active" && (
+                            <span className="md:hidden"> · {PRODUCT_STATUSES.find((o) => o.value === p.status)?.label ?? "Κρυφό"}</span>
+                          )}
+                          {p.status === "active" && closedSeasons.some((season) => season === p.season) && " · κλειστή σεζόν, κρυφό"}
+                          {!hasGreekCopy(p) && <span className="text-ember"> · λείπουν ελληνικά</span>}
                         </span>
                       </span>
                     </Link>
                   </td>
-                  <td className="px-3 py-2 text-ink-soft">{CATEGORY_GREEK[p.category] ?? p.category}</td>
-                  <td className="px-3 py-2">
+                  <td className="hidden px-3 py-2 text-ink-soft lg:table-cell">{categoryName(p.category)}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">
+                    {onSale && <span className="block text-xs text-ink-soft line-through">{formatEUR(p.basePrice)}</span>}
+                    {formatEUR(onSale ? p.salePrice! : p.basePrice)}
+                  </td>
+                  <td className="hidden px-3 py-2 md:table-cell">
                     <select
                       key={p.season}
                       defaultValue={p.season}
                       disabled={isPending}
                       aria-label={`Σεζόν ${p.name}`}
-                      onChange={(e) => startTransition(async () => showResult(await setProductQuickFieldAction(p.id, { season: e.target.value as Style["season"] })))}
-                      className="border border-stone-300 bg-white px-2 py-1 text-xs outline-none focus-visible:border-signal"
+                      onChange={(e) => quickSave(p.id, { season: e.target.value as Style["season"] })}
+                      className={SELECT}
                     >
-                      <option value="summer">Καλοκαιρινό</option>
-                      <option value="winter">Χειμερινό</option>
-                      <option value="both">Και οι δύο</option>
+                      {PRODUCT_SEASONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
                     </select>
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-ink">
-                    {onSale ? (
-                      <>
-                        {formatEUR(p.salePrice!)} <span className="text-xs text-ink-soft line-through">{formatEUR(p.basePrice)}</span>
-                      </>
-                    ) : (
-                      formatEUR(p.basePrice)
-                    )}
+                  <td className="hidden px-3 py-2 md:table-cell">
+                    <select
+                      key={p.status}
+                      defaultValue={p.status}
+                      disabled={isPending}
+                      aria-label={`Κατάσταση ${p.name}`}
+                      onChange={(e) => quickSave(p.id, { status: e.target.value as ProductStatus })}
+                      className={`${SELECT} ${p.status === "active" ? "text-positive" : "text-ink-soft"}`}
+                    >
+                      {PRODUCT_STATUSES.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                      {p.status === "private" && <option value="private">Κρυφό</option>}
+                    </select>
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums text-ink-soft">{formatEUR(p.msrp)}</td>
-                  <td className="px-3 py-2 text-center">
+                  <td className="hidden px-3 py-2 text-center lg:table-cell">
                     <input
                       key={String(p.newArrival)}
                       type="checkbox"
                       defaultChecked={p.newArrival}
                       disabled={isPending}
                       aria-label={`Νέο μοντέλο ${p.name}`}
-                      onChange={(e) => startTransition(async () => showResult(await setProductQuickFieldAction(p.id, { newArrival: e.target.checked })))}
+                      onChange={(e) => quickSave(p.id, { newArrival: e.target.checked })}
                       className="h-4 w-4 accent-ink"
                     />
                   </td>
-                  <td className="px-3 py-2">
-                    <span className={`px-1.5 py-0.5 text-xs ${STATUS_CLASS[p.derivedStatus]}`}>{STATUS_LABEL[p.derivedStatus]}</span>
-                  </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
-                    <Link href={`/admin/products/${p.id}`} className="text-xs font-medium text-ink hover:underline">
-                      Επεξεργασία
-                    </Link>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => startTransition(async () => {
-                        const result = await duplicateProductAction(p.id);
-                        if (result.error) { showResult({ error: result.error }); return; }
-                        router.push(`/admin/products/${result.id}?newColour=1`);
-                      })}
-                      className="ml-3 text-xs font-medium text-ink-soft hover:text-ink"
-                    >
+                    <Link href={`/admin/products/new?from=${p.id}`} className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
                       Νέο χρώμα
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               );
             })}
             {items.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-sm text-ink-soft">
+                <td colSpan={8} className="px-4 py-10 text-center text-sm text-ink-soft">
                   Κανένα προϊόν με αυτά τα φίλτρα.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+        <span>Αρχεία:</span>
+        <button type="button" onClick={exportCsv} className="underline underline-offset-4 hover:text-ink">Λίστα προϊόντων (Excel)</button>
+        <Link href="/admin/products/import" className="underline underline-offset-4 hover:text-ink">Εισαγωγή από αρχείο</Link>
+        {items.some((p) => !hasGreekCopy(p)) && (
+          <button type="button" onClick={exportGreekCopyCsv} className="underline underline-offset-4 hover:text-ink">Κείμενα για μετάφραση (Excel)</button>
+        )}
       </div>
     </div>
   );

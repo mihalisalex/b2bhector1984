@@ -1,16 +1,12 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ORDER_STATUS_EL } from "@/lib/orderLabels";
 import type { OrderStatus } from "@/lib/types";
 
 const STATUS_OPTIONS: { value: OrderStatus | ""; label: string }[] = [
   { value: "", label: "Όλες οι καταστάσεις" },
-  { value: "submitted", label: "Νέο αίτημα" },
-  { value: "confirmed", label: "Επιβεβαιωμένη" },
-  { value: "in_production", label: "Σε παραγωγή" },
-  { value: "shipped", label: "Στη μεταφορική" },
-  { value: "delivered", label: "Παραδόθηκε" },
-  { value: "cancelled", label: "Ακυρώθηκε" },
+  ...(Object.entries(ORDER_STATUS_EL) as [OrderStatus, string][]).map(([value, label]) => ({ value, label })),
 ];
 
 export function AdminOrderFilters() {

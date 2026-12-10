@@ -10,11 +10,12 @@ import { SeoTab } from "@/components/admin/journal/SeoTab";
 import { VisibilityTab } from "@/components/admin/journal/VisibilityTab";
 import type { JournalPost } from "@/lib/types";
 
-const TABS = ["General", "Content", "Media", "SEO", "Visibility"] as const;
+const TABS = ["Κείμενο", "Τίτλος", "Φωτογραφία", "Google", "Δημοσίευση"] as const;
+const STATUS_EL = { draft: "Πρόχειρο", scheduled: "Προγραμματισμένο", published: "Δημοσιευμένο", archived: "Αρχειοθετημένο" };
 type Tab = (typeof TABS)[number];
 
 export function JournalEditorShell({ post, siteName }: { post: JournalPost; siteName: string }) {
-  const [tab, setTab] = useState<Tab>("General");
+  const [tab, setTab] = useState<Tab>("Κείμενο");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -37,8 +38,8 @@ export function JournalEditorShell({ post, siteName }: { post: JournalPost; site
           <div>
             <h1 className="font-display text-xl font-bold uppercase tracking-tight text-ink">{post.title}</h1>
             <p className="font-mono-tab mt-0.5 text-xs text-ink-soft">
-              <span className="uppercase">{post.status}</span>
-              {post.featured && " · Featured"} · {post.category}
+              {STATUS_EL[post.status]}
+              {post.featured && " · Προβεβλημένο"} · {post.category}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -92,11 +93,12 @@ export function JournalEditorShell({ post, siteName }: { post: JournalPost; site
       </div>
 
       <div id="journal-editor-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-6">
-        {tab === "General" && <GeneralTab post={post} />}
-        {tab === "Content" && <ContentTab post={post} />}
-        {tab === "Media" && <MediaTab post={post} />}
-        {tab === "SEO" && <SeoTab post={post} siteName={siteName} />}
-        {tab === "Visibility" && <VisibilityTab post={post} />}
+        {/* All five stay mounted, so switching tab doesn't lose unsaved text. */}
+        <div hidden={tab !== "Κείμενο"}><ContentTab post={post} /></div>
+        <div hidden={tab !== "Τίτλος"}><GeneralTab post={post} /></div>
+        <div hidden={tab !== "Φωτογραφία"}><MediaTab post={post} /></div>
+        <div hidden={tab !== "Google"}><SeoTab post={post} siteName={siteName} /></div>
+        <div hidden={tab !== "Δημοσίευση"}><VisibilityTab post={post} /></div>
       </div>
     </div>
   );

@@ -38,7 +38,7 @@ export function ApproveApplicationForm({
 
   return (
     <form action={formAction} className="flex flex-wrap items-center gap-2">
-      <select
+      {reps.length > 0 && <select
         name="repId"
         defaultValue=""
         aria-label={`Sales rep for ${businessName}`}
@@ -50,9 +50,9 @@ export function ApproveApplicationForm({
             {rep.name}
           </option>
         ))}
-      </select>
+      </select>}
       <label className="flex items-center gap-1 text-xs text-ink-soft">
-        <span aria-hidden>×</span>
+        Τιμές ×
         <input
           name="priceMultiplier"
           type="number"
@@ -69,7 +69,7 @@ export function ApproveApplicationForm({
         disabled={pending}
         className="border border-ink bg-ink px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
       >
-        {pending ? "Approving…" : "Approve"}
+        {pending ? "Έγκριση…" : "Έγκριση"}
       </button>
     </form>
   );

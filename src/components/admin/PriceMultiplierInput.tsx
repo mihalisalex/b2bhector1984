@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateAccountPriceMultiplierAction } from "@/lib/adminActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -25,7 +26,7 @@ export function PriceMultiplierInput({
   }, [state]);
 
   return (
-    <form action={formAction} className="inline-flex items-center gap-1">
+    <form onSubmit={keepFields(formAction)} className="inline-flex items-center gap-1">
       <input
         name="priceMultiplier"
         type="number"
@@ -33,7 +34,9 @@ export function PriceMultiplierInput({
         min={0.01}
         defaultValue={priceMultiplier}
         aria-label={`Price multiplier for ${businessName}`}
-        onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+        onBlur={(e) => {
+          if (e.currentTarget.value !== e.currentTarget.defaultValue) e.currentTarget.form?.requestSubmit();
+        }}
         className="font-mono-tab w-20 border border-stone-300 bg-white px-2 py-1 text-right text-sm outline-none focus-visible:border-signal"
       />
       <span className="text-xs text-ink-soft">×</span>

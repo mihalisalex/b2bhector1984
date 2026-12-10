@@ -247,18 +247,18 @@ export async function updateOrderStatus(
     .limit(1);
   if (fetchError) throw new Error(`orders: ${fetchError.message}`);
   const row = data?.[0];
-  if (!row) return { error: "That order no longer exists." };
+  if (!row) return { error: "Η παραγγελία δεν υπάρχει πια." };
   if (row.status === status) return {};
 
   if (row.status === "cancelled") {
-    return { error: "This order was cancelled and its stock returned. Place a new order instead of reopening it." };
+    return { error: "Η παραγγελία ακυρώθηκε και δεν ανοίγει ξανά." };
   }
   // No tracking number required any more: "shipped" now means handed to the buyer's own
   // courier (owner, 2026-09-25), and the tracking number is often the buyer's, not ours.
 
   if (status === "cancelled") {
     if (!CANCELLABLE_FROM.includes(row.status)) {
-      return { error: "Orders that have shipped can't be cancelled — their stock has already left the warehouse." };
+      return { error: "Έχει ήδη φύγει με τη μεταφορική, οπότε δεν ακυρώνεται." };
     }
     // Conditional on the status just read, so two simultaneous cancels can't both return
     // the same stock: only the update that actually flips the row goes on to restore it.
@@ -269,7 +269,7 @@ export async function updateOrderStatus(
       .eq("status", row.status)
       .select("id");
     if (error) throw new Error(`orders: ${error.message}`);
-    if (!flipped?.length) return { error: "This order changed while you were editing it. Reload and try again." };
+    if (!flipped?.length) return { error: "Η παραγγελία άλλαξε στο μεταξύ. Ανανέωσε τη σελίδα." };
 
     await supabaseAdmin.from("order_status_history").insert({ order_id: orderId, status });
     await restoreOrderStock(orderId, actorAccountId);
@@ -420,8 +420,8 @@ async function getLineForStockAdjust(lineId: string) {
  */
 export async function updateOrderLineQty(lineId: string, qty: number, actorAccountId: string | null = null): Promise<{ error?: string }> {
   const line = await getLineForStockAdjust(lineId);
-  if (!line) return { error: "That line no longer exists." };
-  if (await isOrderCancelled(line.order_id)) return { error: "This order is cancelled; its lines can't be changed." };
+  if (!line) return { error: "Το προϊόν δεν υπάρχει πια στην παραγγελία." };
+  if (await isOrderCancelled(line.order_id)) return { error: "Η παραγγελία είναι ακυρωμένη." };
 
   const fulfillment = line.fulfillment ?? "stock";
   if (fulfillment === "stock" && qty !== line.qty) {
@@ -434,7 +434,7 @@ export async function updateOrderLineQty(lineId: string, qty: number, actorAccou
       actorAccountId,
     });
     if (!ok) {
-      return { error: `Not enough stock to raise this line to ${qty}. Lower the quantity or restock first.` };
+      return { error: `Δεν φτάνει το απόθεμα για ${qty} κιβώτια.` };
     }
   }
 
@@ -455,14 +455,14 @@ export async function deleteOrderLine(lineId: string, actorAccountId: string | n
   const line = await getLineForStockAdjust(lineId);
   if (!line) return {};
   const orderId = line.order_id;
-  if (await isOrderCancelled(orderId)) return { error: "This order is cancelled; its lines can't be changed." };
+  if (await isOrderCancelled(orderId)) return { error: "Η παραγγελία είναι ακυρωμένη." };
 
   const { count, error: countError } = await supabaseAdmin
     .from("order_lines")
     .select("id", { count: "exact", head: true })
     .eq("order_id", orderId);
   if (countError) throw new Error(`order_lines: ${countError.message}`);
-  if ((count ?? 0) <= 1) return { error: "An order needs at least one line item." };
+  if ((count ?? 0) <= 1) return { error: "Η παραγγελία θέλει τουλάχιστον ένα προϊόν." };
 
   if ((line.fulfillment ?? "stock") === "stock") {
     await applyOrderLineStockDelta({

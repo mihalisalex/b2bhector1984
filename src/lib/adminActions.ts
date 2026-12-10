@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/adminGuard";
 import { getApplicationById, updateApplicationStatus, approveApplicationWithAssignment } from "@/lib/data/applications";
-import { updateAvailableBoxTypes } from "@/lib/data/styles";
 import {
   updateAccountPriceMultiplier,
   updateAccountCreditTerms,
@@ -45,7 +44,7 @@ import { formatDayMonth } from "@/lib/format";
 import { urlForLocale } from "@/i18n/domains";
 import type { Locale } from "@/i18n/config";
 import type { FormState } from "@/lib/actions";
-import type { BoxTypeId, CreditTerms, OrderStatus, Season } from "@/lib/types";
+import type { CreditTerms, OrderStatus, Season } from "@/lib/types";
 
 /** Best-effort — `sendEmail` never throws, so this can't fail the status update that triggered it. */
 async function notifyOrderStatusChange(orderId: string, status: OrderStatus) {
@@ -313,24 +312,6 @@ export interface UploadState {
 
 export type UploadTarget = { bucket: string; path: string; token: string } | { error: string };
 
-const ALL_BOX_TYPES: BoxTypeId[] = ["box8", "box10", "box12"];
-
-export async function updateAvailableBoxTypesAction(formData: FormData) {
-  await requirePermission("products.edit");
-  const styleId = String(formData.get("styleId") ?? "");
-  if (!styleId) return;
-  const selected = ALL_BOX_TYPES.filter((id) => formData.get(id) === "on");
-  await updateAvailableBoxTypes(styleId, selected.length > 0 ? selected : ALL_BOX_TYPES);
-  // The form lives in the Products editor's Inventory tab, so revalidate that route —
-  // this previously pointed at `/admin/styles/:id`, which is now only a redirect stub, so
-  // the page the admin was actually looking at kept serving stale box types after a save.
-  revalidatePath("/admin/products");
-  revalidatePath(`/admin/products/${styleId}`);
-  revalidatePath("/catalogue");
-  revalidatePath("/quick-order");
-  revalidatePath("/product/[slug]", "page");
-}
-
 /** Bound to `.bind(null, accountId)` — a <form action> per account row on /admin/accounts. */
 export async function updateAccountPriceMultiplierAction(accountId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requirePermission("accounts.manage");
@@ -400,7 +381,7 @@ export async function updateAccountCountryAction(accountId: string, _prev: FormS
   await logAudit(admin.id, "account.country_updated", "account", accountId, country);
   revalidatePath("/admin/accounts");
   return {
-    success: country === "GR" ? "Country saved — this buyer is charged Greek VAT." : "Country saved — this buyer is invoiced without Greek VAT.",
+    success: country === "GR" ? "Αποθηκεύτηκε: τιμολογείται με ΦΠΑ." : "Αποθηκεύτηκε: τιμολογείται χωρίς ΦΠΑ.",
   };
 }
 
@@ -548,7 +529,7 @@ export async function createSeasonTeaserUploadUrlAction(season: Season, fileName
   try {
     return await createSeasonTeaserUploadTarget(season, fileName);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Could not start upload." };
+    return { error: err instanceof Error ? err.message : "Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά." };
   }
 }
 
@@ -557,7 +538,7 @@ export async function finalizeSeasonTeaserUploadAction(season: Season, path: str
   try {
     await finalizeSeasonTeaserUpload(season, path);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Upload failed." };
+    return { error: err instanceof Error ? err.message : "Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά." };
   }
   invalidateCache(CACHE_TAGS.seasons);
   revalidatePath("/admin/seasons");
@@ -570,7 +551,7 @@ export async function createHeroImageUploadUrlAction(fileName: string): Promise<
   try {
     return await createHeroImageUploadTarget(fileName);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Could not start upload." };
+    return { error: err instanceof Error ? err.message : "Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά." };
   }
 }
 
@@ -579,7 +560,7 @@ export async function finalizeHeroImageUploadAction(path: string): Promise<Uploa
   try {
     await finalizeHeroImageUpload(path);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Upload failed." };
+    return { error: err instanceof Error ? err.message : "Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά." };
   }
   invalidateCache(CACHE_TAGS.siteContent);
   revalidatePath("/admin/content");

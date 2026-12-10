@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateVisibilityAction } from "@/lib/journalActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -9,10 +10,10 @@ import type { JournalPost, JournalStatus } from "@/lib/types";
 const initialState: FormState = {};
 
 const STATUS_OPTIONS: { value: JournalStatus; label: string; description: string }[] = [
-  { value: "draft", label: "Πρόχειρο", description: "Hidden from the public journal, editable in admin only." },
-  { value: "scheduled", label: "Προγραμματισμένο", description: "Not live yet — set a target date below, then flip to Published when it arrives." },
-  { value: "published", label: "Δημοσιευμένο", description: "Live on /journal, indexable, and included in the sitemap." },
-  { value: "archived", label: "Αρχειοθετημένο", description: "Retired — no longer listed or linked to." },
+  { value: "draft", label: "Πρόχειρο", description: "Δεν φαίνεται στο site." },
+  { value: "scheduled", label: "Προγραμματισμένο", description: "Δεν φαίνεται ακόμα. Το δημοσιεύεις εσύ όταν έρθει η ώρα." },
+  { value: "published", label: "Δημοσιευμένο", description: "Φαίνεται στο site και στο Google." },
+  { value: "archived", label: "Αρχειοθετημένο", description: "Αποσύρθηκε." },
 ];
 
 function toLocalInput(iso?: string): string {
@@ -30,7 +31,7 @@ export function VisibilityTab({ post }: { post: JournalPost }) {
   }, [state]);
 
   return (
-    <form action={formAction} className="max-w-xl space-y-6 pb-20">
+    <form onSubmit={keepFields(formAction)} className="max-w-xl space-y-6 pb-20">
       <div className="space-y-2">
         {STATUS_OPTIONS.map((opt) => (
           <label key={opt.value} className="flex cursor-pointer items-start gap-3 border border-stone-300 bg-white px-4 py-3">
@@ -65,11 +66,11 @@ export function VisibilityTab({ post }: { post: JournalPost }) {
       </label>
 
       {post.publishedAt && (
-        <p className="text-xs text-ink-soft">First published {new Date(post.publishedAt).toLocaleDateString()}.</p>
+        <p className="text-xs text-ink-soft">Πρώτη δημοσίευση {new Date(post.publishedAt).toLocaleDateString("el-GR")}.</p>
       )}
 
       <button type="submit" disabled={isPending} className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50">
-        {isPending ? "Saving…" : "Save visibility"}
+        {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
       </button>
     </form>
   );

@@ -85,7 +85,7 @@ export function RedirectManager({ redirects, canEdit }: { redirects: SeoRedirect
               onClick={() => setShowImport((open) => !open)}
               className="border border-stone-300 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink hover:border-ink"
             >
-              {showImport ? "Close import" : "Import CSV"}
+              {showImport ? "Κλείσιμο" : "Εισαγωγή CSV"}
             </button>
           )}
         </div>
@@ -144,7 +144,7 @@ export function RedirectManager({ redirects, canEdit }: { redirects: SeoRedirect
                           redirect.enabled ? "bg-positive text-white" : "bg-stone-300 text-ink"
                         }`}
                       >
-                        {redirect.enabled ? "Active" : "Off"}
+                        {redirect.enabled ? "Ενεργή" : "Ανενεργή"}
                       </span>
                     </td>
                     {canEdit && (
@@ -216,7 +216,7 @@ function CreateRedirectForm() {
           disabled={isPending}
           className="border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
         >
-          {isPending ? "Adding…" : "Add"}
+          {isPending ? "Προσθήκη…" : "Προσθήκη"}
         </button>
       </div>
       <input
@@ -278,7 +278,7 @@ function EditRow({ redirect, onDone }: { redirect: SeoRedirect; onDone: () => vo
             disabled={isPending}
             className="border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-50"
           >
-            {isPending ? "Saving…" : "Save"}
+            {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
           </button>
           <button
             type="button"
@@ -347,7 +347,7 @@ function BulkDeleteBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
         disabled={isPending}
         className="border border-ember bg-ember px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-50"
       >
-        {isPending ? "Deleting…" : "Delete selected"}
+        {isPending ? "Διαγραφή…" : "Διαγραφή επιλεγμένων"}
       </button>
     </form>
   );
@@ -382,7 +382,7 @@ function ImportForm({ onDone }: { onDone: () => void }) {
         disabled={isPending}
         className="mt-2 border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-50"
       >
-        {isPending ? "Importing…" : "Import"}
+        {isPending ? "Εισαγωγή…" : "Εισαγωγή"}
       </button>
     </form>
   );

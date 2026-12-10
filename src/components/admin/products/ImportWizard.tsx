@@ -83,7 +83,7 @@ export function ImportWizard() {
     try {
       const rows = await parseFile(file);
       if (rows.length === 0) {
-        setFileError("No rows found in that file.");
+        setFileError("Το αρχείο είναι κενό.");
         return;
       }
       const cols = Object.keys(rows[0]);
@@ -91,8 +91,8 @@ export function ImportWizard() {
       setMapping(Object.fromEntries(cols.map((c) => [c, guessMapping(c)])));
       setRawRows(rows);
       setStep("map");
-    } catch (err) {
-      setFileError(err instanceof Error ? `Couldn't parse that file: ${err.message}` : "Couldn't parse that file.");
+    } catch {
+      setFileError("Το αρχείο δεν διαβάζεται.");
     }
   }
 
@@ -133,11 +133,7 @@ export function ImportWizard() {
       {step === "upload" && (
         <div className="border border-dashed border-stone-300 bg-white px-6 py-10 text-center">
           <p className="text-sm text-ink-soft">Ανέβασε αρχείο προϊόντων CSV, JSON ή XML.</p>
-          <p className="mt-1 text-xs text-ink-soft">
-            (&ldquo;Excel&rdquo; import means CSV — the format Excel itself opens/saves natively — rather than the
-            binary .xlsx format, since the only npm-available parser for that has an unpatched high-severity
-            vulnerability with no fix.)
-          </p>
+          <p className="mt-1 text-xs text-ink-soft">Από το Excel: Αποθήκευση ως → CSV.</p>
           <input
             type="file"
             accept=".csv,.json,.xml"
@@ -150,7 +146,7 @@ export function ImportWizard() {
 
       {step === "map" && (
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Map columns ({rawRows.length} rows detected)</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ποια στήλη είναι τι ({rawRows.length} γραμμές)</h3>
           <div className="mt-3 space-y-2">
             {columns.map((col) => (
               <div key={col} className="flex items-center gap-3 border border-stone-300 bg-white px-3 py-2">
@@ -172,7 +168,7 @@ export function ImportWizard() {
             disabled={isPending}
             className="mt-4 border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
           >
-            {isPending ? "Validating…" : "Validate & preview"}
+            {isPending ? "Έλεγχος…" : "Έλεγχος και προεπισκόπηση"}
           </button>
         </div>
       )}
@@ -180,12 +176,11 @@ export function ImportWizard() {
       {step === "preview" && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            Preview — {createCount} to create, {updateCount} to update, {errorCount} with errors
+            {createCount} νέα, {updateCount} ενημερώσεις, {errorCount} με λάθη
           </h3>
           {updateCount > 0 && (
             <p className="mt-1 text-xs text-ember">
-              {updateCount} row{updateCount === 1 ? "" : "s"} matched an existing style number and will overwrite that
-              product&rsquo;s fields — check the &ldquo;Action&rdquo; column below before importing.
+              {updateCount} γραμμές έχουν κωδικό που υπάρχει ήδη: θα αλλάξουν το υπάρχον προϊόν.
             </p>
           )}
           <div className="scroll-thin mt-3 max-h-96 overflow-auto border border-stone-300 bg-white">
@@ -206,7 +201,7 @@ export function ImportWizard() {
                     <td className="px-3 py-1.5 text-ink">{v.styleNumber || "—"}</td>
                     <td className="px-3 py-1.5 text-ink-soft">{mappedRows[i]?.name || "—"}</td>
                     <td className="px-3 py-1.5 text-ink-soft">
-                      {v.errors.length > 0 ? "—" : v.action === "update" ? `Update "${v.existingName}"` : "Create new"}
+                      {v.errors.length > 0 ? "—" : v.action === "update" ? `Ενημέρωση «${v.existingName}»` : "Νέο"}
                     </td>
                     <td className="px-3 py-1.5 text-ember">{v.errors.join("; ")}</td>
                   </tr>
@@ -224,7 +219,7 @@ export function ImportWizard() {
               disabled={isPending || validation.length - errorCount === 0}
               className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
             >
-              {isPending ? "Importing…" : `Import ${validation.length - errorCount} valid rows`}
+              {isPending ? "Εισαγωγή…" : `Εισαγωγή ${validation.length - errorCount} γραμμών`}
             </button>
           </div>
         </div>
@@ -233,14 +228,14 @@ export function ImportWizard() {
       {step === "done" && (
         <div>
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            Done — {results.filter((r) => r.action === "created").length} created, {results.filter((r) => r.action === "updated").length} updated
+            Έτοιμο: {results.filter((r) => r.action === "created").length} νέα, {results.filter((r) => r.action === "updated").length} ενημερώσεις
           </h3>
           <div className="scroll-thin mt-3 max-h-96 overflow-auto border border-stone-300 bg-white">
             <table className="w-full min-w-[500px] border-collapse text-sm">
               <tbody>
                 {results.map((r) => (
                   <tr key={r.row} className="border-b border-stone-200 last:border-b-0">
-                    <td className="px-3 py-1.5 text-ink-soft">Row {r.row}</td>
+                    <td className="px-3 py-1.5 text-ink-soft">Γραμμή {r.row}</td>
                     <td className="px-3 py-1.5 text-ink">{r.styleNumber}</td>
                     <td className="px-3 py-1.5 font-semibold uppercase text-xs text-ink-soft">{r.action}</td>
                   </tr>

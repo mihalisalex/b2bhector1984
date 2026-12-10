@@ -6,18 +6,18 @@ const COMMANDS: { label: string; command: string; arg?: string }[] = [
   { label: "B", command: "bold" },
   { label: "I", command: "italic" },
   { label: "U", command: "underline" },
-  { label: "H2", command: "formatBlock", arg: "h2" },
-  { label: "P", command: "formatBlock", arg: "p" },
-  { label: "• List", command: "insertUnorderedList" },
-  { label: "1. List", command: "insertOrderedList" },
-  { label: "Link", command: "createLink" },
+  { label: "Επικεφαλίδα", command: "formatBlock", arg: "h2" },
+  { label: "Παράγραφος", command: "formatBlock", arg: "p" },
+  { label: "• Λίστα", command: "insertUnorderedList" },
+  { label: "1. Λίστα", command: "insertOrderedList" },
+  { label: "Σύνδεσμος", command: "createLink" },
 ];
 
 /** Only shown when `allowImages` is set (long-form journal articles, not product
  * descriptions) — inserts by URL rather than a full upload flow, kept deliberately
  * simple like the rest of this editor. Paired with `sanitizeJournalBody`'s `img`
  * allowlist entry, not `sanitizeProductDescription`'s. */
-const IMAGE_COMMAND: { label: string; command: string; arg?: string } = { label: "Image", command: "insertImage" };
+const IMAGE_COMMAND: { label: string; command: string; arg?: string } = { label: "Φωτογραφία", command: "insertImage" };
 
 /**
  * Minimal contentEditable rich text editor — no editor dependency (tiptap/
@@ -32,16 +32,23 @@ export function RichTextEditor({
   defaultValue,
   disabled,
   allowImages = false,
+  simple = false,
 }: {
   name: string;
   label: string;
   defaultValue: string;
   disabled?: boolean;
   allowImages?: boolean;
+  /** Product texts: bold, list and link only. */
+  simple?: boolean;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const hiddenRef = useRef<HTMLInputElement>(null);
-  const commands = allowImages ? [...COMMANDS, IMAGE_COMMAND] : COMMANDS;
+  const commands = simple
+    ? COMMANDS.filter((c) => ["bold", "insertUnorderedList", "createLink"].includes(c.command))
+    : allowImages
+      ? [...COMMANDS, IMAGE_COMMAND]
+      : COMMANDS;
 
   function sync() {
     if (editorRef.current && hiddenRef.current) hiddenRef.current.value = editorRef.current.innerHTML;
@@ -51,11 +58,11 @@ export function RichTextEditor({
     if (disabled) return;
     editorRef.current?.focus();
     if (command === "createLink") {
-      const url = window.prompt("Link URL");
+      const url = window.prompt("Διεύθυνση συνδέσμου");
       if (!url) return;
       document.execCommand(command, false, url);
     } else if (command === "insertImage") {
-      const url = window.prompt("Image URL");
+      const url = window.prompt("Διεύθυνση φωτογραφίας");
       if (!url) return;
       document.execCommand(command, false, url);
     } else {

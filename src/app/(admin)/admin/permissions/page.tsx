@@ -25,8 +25,7 @@ export default async function AdminPermissionsPage() {
         Δικαιώματα
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-        Role-based access control for the admin: products, orders, buyer accounts and site content. Super Admin always
-        has every permission (can&rsquo;t be revoked, so nobody can lock themselves out).
+        Τι μπορεί να κάνει κάθε ρόλος. Ο πλήρης διαχειριστής τα κάνει πάντα όλα.
       </p>
 
       {/* This list is the half that was missing. The matrix below has always been editable,
@@ -43,11 +42,11 @@ export default async function AdminPermissionsPage() {
             const isSelf = me?.id === account.id;
             const isLastSuperAdmin = account.adminRole === "super_admin" && superAdminCount <= 1;
             const disabledReason = isSelf
-              ? "You can't change your own role — you'd lose access to this screen."
+              ? "Δεν αλλάζεις τον δικό σου ρόλο."
               : isLastSuperAdmin
-                ? "The last Super Admin can't be demoted — nobody would be left who could grant the role back."
+                ? "Πρέπει να μένει ένας πλήρης διαχειριστής."
                 : !meIsSuperAdmin && (account.adminRole ?? "super_admin") === "super_admin"
-                  ? "Only a Super Admin can change a Super Admin's role."
+                  ? "Μόνο πλήρης διαχειριστής μπορεί να το αλλάξει."
                   : undefined;
 
             return (

@@ -189,9 +189,9 @@ function ScorePill({ score }: { score: number }) {
 }
 
 const SEVERITY_LABEL: Record<IssueSeverity, string> = {
-  critical: "Critical",
-  warning: "Warning",
-  notice: "Notice",
+  critical: "Κρίσιμο",
+  warning: "Προειδοποίηση",
+  notice: "Σημείωση",
 };
 
 const SEVERITY_STYLES: Record<IssueSeverity, string> = {
@@ -243,7 +243,7 @@ function IssueList({ issues }: { issues: SeoIssue[] }) {
       </ul>
       {issues.length > shown.length && (
         <p className="mt-2 text-xs text-ink-soft">
-          Showing the {shown.length} most severe of {issues.length}. Fix these and reload to see the rest.
+          Τα {shown.length} σοβαρότερα από {issues.length}.
         </p>
       )}
     </section>

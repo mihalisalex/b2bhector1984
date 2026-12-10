@@ -61,7 +61,7 @@ export default async function AdminAnalyticsPage() {
                     style={{ width: `${Math.max(2, (s.pairs / maxStylePairs) * 100)}%` }}
                   />
                 </div>
-                <span className="w-20 shrink-0 text-right font-mono-tab text-xs text-ink-soft">{s.pairs} pairs</span>
+                <span className="w-20 shrink-0 text-right font-mono-tab text-xs text-ink-soft">{s.pairs} ζευγ.</span>
                 <span className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums text-ink">
                   {formatEUR(s.revenue)}
                 </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { createJournalPostAction } from "@/lib/journalActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -18,16 +19,16 @@ export function NewJournalPostForm() {
   }, [state]);
 
   return (
-    <form action={formAction} className="mt-8 max-w-xl space-y-5">
+    <form onSubmit={keepFields(formAction)} className="mt-8 max-w-xl space-y-5">
       <Field label="Τίτλος">
         <input name="title" required className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
-      <Field label="Διεύθυνση (URL)" hint="Leave blank to generate one from the title.">
+      <Field label="Διεύθυνση (URL)" hint="Κενό: φτιάχνεται από τον τίτλο.">
         <input name="slug" placeholder="how-to-find-reliable-suppliers" className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
-      <Field label="Περίληψη" hint="Shown on the journal listing and used as a fallback meta description.">
+      <Field label="Περίληψη" hint="Φαίνεται στη λίστα άρθρων και στο Google.">
         <textarea name="excerpt" rows={3} className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
@@ -46,12 +47,12 @@ export function NewJournalPostForm() {
         </Field>
       </div>
 
-      <Field label="Ετικέτες" hint="Comma-separated.">
+      <Field label="Ετικέτες" hint="Με κόμμα ανάμεσα.">
         <input name="tags" placeholder="sourcing, leather, wholesale" className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
       <button type="submit" disabled={isPending} className="border border-ink bg-ink px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50">
-        {isPending ? "Creating…" : "Create draft"}
+        {isPending ? "Δημιουργία…" : "Δημιουργία πρόχειρου"}
       </button>
     </form>
   );

@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
 import { ListPager } from "@/components/admin/ListPager";
 import type { AdminOrder } from "@/lib/runtimeOrders";
+import { ORDER_STATUS_EL, TERMS_EL } from "@/lib/orderLabels";
 import type { OrderStatus } from "@/lib/types";
 
 const PAGE_SIZE = 25;
@@ -15,15 +16,6 @@ const PAGE_SIZE = 25;
 // Bulk targets. `cancelled` is deliberately absent: it returns stock and can't be undone,
 // so it is a per-order decision made on the order page, not a checkbox sweep.
 const STATUSES: OrderStatus[] = ["submitted", "confirmed", "in_production", "shipped", "delivered"];
-
-const STATUS_LABEL: Record<OrderStatus, string> = {
-  submitted: "Προτιμολόγιο",
-  confirmed: "Επιβεβαιώθηκε",
-  in_production: "Στην παραγωγή",
-  shipped: "Στον μεταφορέα",
-  delivered: "Παραδόθηκε",
-  cancelled: "Ακυρώθηκε",
-};
 
 export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -88,7 +80,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
       {selected.size > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 border border-stone-300 bg-stone-100 px-4 py-3">
           <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            {selected.size} selected
+            {selected.size} επιλεγμένες
           </span>
           <select
             value={bulkStatus}
@@ -96,7 +88,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
             className="font-mono-tab border border-stone-300 bg-white px-2 py-1.5 text-xs outline-none focus-visible:border-signal"
           >
             {STATUSES.map((s) => (
-              <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              <option key={s} value={s}>{ORDER_STATUS_EL[s]}</option>
             ))}
           </select>
           <button
@@ -105,7 +97,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
             disabled={isPending}
             className="bg-ink px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
           >
-            {isPending ? "Applying…" : `Apply to ${selected.size}`}
+            {isPending ? "Αποθήκευση…" : "Εφαρμογή"}
           </button>
           {message && <p className="text-xs text-ink-soft">{message}</p>}
         </div>
@@ -135,7 +127,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
                     type="checkbox"
                     checked={selected.has(order.id)}
                     onChange={() => toggleOne(order.id)}
-                    aria-label={`Select order ${order.id}`}
+                    aria-label={`Επιλογή ${order.id}`}
                   />
                 </td>
                 <td className="px-4 py-2.5">
@@ -152,7 +144,7 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
                 </td>
                 <td className="px-3 py-2.5 text-ink-soft">{order.businessName}</td>
                 <td className="px-3 py-2.5 text-ink-soft">{formatDate(order.placedAt)}</td>
-                <td className="px-3 py-2.5 text-ink-soft">{order.terms.toUpperCase()}</td>
+                <td className="px-3 py-2.5 text-ink-soft">{TERMS_EL[order.terms]}</td>
                 <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-ink">
                   {formatEUR(totalsById.get(order.id) ?? 0)}
                 </td>

@@ -7,7 +7,7 @@ import { getBoxType } from "@/lib/data/boxTypes";
 import { formatEUR, summarizeOrder } from "@/lib/pricing";
 import { formatDate, formatDayMonth, telHref } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { OrderStatus } from "@/lib/types";
+import { ORDER_STATUS_EL } from "@/lib/orderLabels";
 import { OrderStatusForm } from "@/components/admin/OrderStatusForm";
 import { OrderDetailsForm } from "@/components/admin/OrderDetailsForm";
 import { OrderLineRow } from "@/components/admin/OrderLineRow";
@@ -22,16 +22,7 @@ import { waLinkTo } from "@/lib/whatsapp";
 import { getDictionary } from "@/i18n/getDictionary";
 import { resolveLocale } from "@/lib/localeHeuristic";
 
-const ORDER_STATUS_EL: Record<OrderStatus, string> = {
-  submitted: "Προτιμολόγιο",
-  confirmed: "Επιβεβαιώθηκε",
-  in_production: "Στην παραγωγή",
-  shipped: "Στον μεταφορέα",
-  delivered: "Παραδόθηκε",
-  cancelled: "Ακυρώθηκε",
-};
-
-export const metadata = { title: "Order", robots: { index: false, follow: false } };
+export const metadata = { title: "Παραγγελία", robots: { index: false, follow: false } };
 
 export default async function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -58,24 +49,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
   const emailBody = buildOrderStatusEmailBody(buyerEmailDict, order, order.contactName, statusExtras);
   // Same message, ready to send on WhatsApp to the buyer's mobile (the admin presses send).
   const whatsappToBuyer = waLinkTo(account?.phone, orderStatusMessage(buyerEmailDict, order, statusExtras));
-  const productionLines = order.lines.filter((l) => l.fulfillment === "production");
 
   return (
     <div>
       <nav className="mb-6 text-xs text-ink-soft">
         <Link href="/admin" className="hover:text-ink">Παραγγελίες</Link> / {order.id}
       </nav>
-
-      {/* Same reasoning as the buyer-facing order page: production is an ordinary
-          fulfilment route here, not an error state, so it uses the in-production
-          token rather than the error red. */}
-      {productionLines.length > 0 && (
-        <div className="mb-6 border border-court/50 bg-court-100 px-4 py-3 text-sm text-ink">
-          {productionLines.length} of {order.lines.length} line{order.lines.length === 1 ? "" : "s"} on this order{" "}
-          {productionLines.length === 1 ? "wasn't" : "weren't"}{" "}
-          fully in stock at placement and went to production — see the Status column below for each line.
-        </div>
-      )}
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-300 pb-6">
         <div>
@@ -84,7 +63,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <StatusBadge status={order.status} label={ORDER_STATUS_EL[order.status]} />
           </div>
           <p className="mt-1 text-sm text-ink-soft">
-            {order.businessName} · Placed {formatDate(order.placedAt)}
+            {order.businessName} · {formatDate(order.placedAt)}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -136,10 +115,10 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
               )}
               {account &&
                 (account.rep.phone ? (
-                  <a href={telHref(account.rep.phone)} className="hover:text-white">Rep: {account.rep.name}</a>
+                  <a href={telHref(account.rep.phone)} className="hover:text-white">Εκπρόσωπος: {account.rep.name}</a>
                 ) : (
                   // No rep assigned, so no number to dial — a link here would have to invent one.
-                  <span>Rep: {account.rep.name}</span>
+                  <span>Εκπρόσωπος: {account.rep.name}</span>
                 ))}
             </div>
             <div className="mt-4">
@@ -155,7 +134,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <section className="border border-stone-300 bg-white p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ιστορικό</h2>
             <div className="mt-4">
-              <StatusTimeline events={statusHistory} />
+              <StatusTimeline events={statusHistory} dict={(await getDictionary("el")).dashboard} locale="el" />
             </div>
           </section>
         </div>
@@ -175,7 +154,6 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 <th className="px-3 py-2.5 text-right">Ποσότητα</th>
                 <th className="px-3 py-2.5 text-right">Τιμή ζεύγους</th>
                 <th className="px-4 py-2.5 text-right">Σύνολο</th>
-                <th className="px-3 py-2.5">Κατάσταση</th>
                 <th className="px-3 py-2.5" />
               </tr>
             </thead>
@@ -197,8 +175,6 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                     unitPrice={line.unitPrice}
                     lineTotal={lineTotal}
                     canDelete={order.lines.length > 1}
-                    fulfillment={line.fulfillment}
-                    productionEta={line.productionEta}
                   />
                 );
               })}
@@ -210,23 +186,23 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                   rowSpan={vatTotal > 0 ? 3 : 2}
                   className="px-4 py-3 align-top text-xs font-semibold uppercase tracking-wide text-ink-soft"
                 >
-                  {totalBoxes} boxes · {totalPairs} pairs
+                  {totalBoxes} κιβώτια · {totalPairs} ζευγάρια
                 </td>
-                <td colSpan={3} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
+                <td colSpan={2} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
                   Μερικό σύνολο
                 </td>
                 <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(total)}</td>
               </tr>
               {vatTotal > 0 && (
                 <tr className="bg-stone-50">
-                  <td colSpan={3} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
+                  <td colSpan={2} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
                     ΦΠΑ
                   </td>
                   <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(vatTotal)}</td>
                 </tr>
               )}
               <tr className="bg-stone-50">
-                <td colSpan={3} className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                <td colSpan={2} className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-ink-soft">
                   Σύνολο παραγγελίας
                 </td>
                 <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-ink">

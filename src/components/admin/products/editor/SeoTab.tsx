@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { updateSeoAction } from "@/lib/productActions";
 import { SITE_URL } from "@/lib/siteUrl";
+import { keepFields } from "@/lib/keepFields";
 import { useToastResult } from "@/components/ui/ToastProvider";
 import { SelectField, TextAreaField, TextField, SaveBar } from "@/components/admin/products/editor/FormField";
 import { SerpPreview, SocialPreview, StructuredDataPreview } from "@/components/admin/seo/SeoPreviews";
@@ -107,10 +108,8 @@ export function SeoTab({
     [style, effectiveDescription, images, slug],
   );
 
-  const missingAlt = images.filter((image) => !image.altText.trim()).length;
-
   return (
-    <form action={formAction} className="max-w-3xl space-y-6 pb-20">
+    <form onSubmit={keepFields(formAction)} className="max-w-3xl space-y-6">
       {!commerceIndexable && (
         <div className="border border-stone-300 bg-stone-50 px-4 py-3 text-xs text-ink-soft">
           <p className="font-semibold text-ink">Η σελίδα δεν εμφανίζεται στις μηχανές αναζήτησης.</p>
@@ -126,10 +125,10 @@ export function SeoTab({
 
       {/* ---- URL ---------------------------------------------------------- */}
       <fieldset className="space-y-3 border border-stone-300 bg-white p-4">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">URL</legend>
+        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Διεύθυνση σελίδας</legend>
         <div>
-          <label htmlFor="slug" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            Slug
+          <label htmlFor="slug" className="mb-1 block text-sm text-ink-soft">
+            Το κομμάτι μετά το /product/
           </label>
           <div className="flex items-center gap-1">
             <span className="font-mono-tab text-xs text-ink-soft">/product/</span>
@@ -145,10 +144,8 @@ export function SeoTab({
           </div>
           {slugChanged && (
             <p className="mt-2 border border-signal bg-signal/5 px-3 py-2 text-xs text-ink">
-              Saving will move this product to{" "}
-              <span className="font-mono-tab">/product/{slugifyForSeo(slug) || "…"}</span> and create a
-              permanent 301 from <span className="font-mono-tab">/product/{style.slug}</span>, so
-              existing links keep working.
+              Η σελίδα θα πάει στο <span className="font-mono-tab">/product/{slugifyForSeo(slug) || "…"}</span>. Τα παλιά
+              link θα συνεχίσουν να δουλεύουν.
             </p>
           )}
           <button
@@ -171,7 +168,7 @@ export function SeoTab({
                   <li key={entry.slug} className="font-mono-tab text-xs text-ink-soft">
                     /product/{entry.slug}
                     <span className="ml-2 font-sans">
-                      → redirects here since {new Date(entry.createdAt).toLocaleDateString()}
+                      → οδηγεί εδώ
                     </span>
                   </li>
                 ))}
@@ -182,7 +179,7 @@ export function SeoTab({
 
       {/* ---- Search result ------------------------------------------------ */}
       <div>
-        <label htmlFor="seoTitle" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+        <label htmlFor="seoTitle" className="mb-1 block text-sm text-ink-soft">
           Τίτλος SEO
         </label>
         <input
@@ -198,7 +195,7 @@ export function SeoTab({
       </div>
 
       <div>
-        <label htmlFor="metaDescription" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+        <label htmlFor="metaDescription" className="mb-1 block text-sm text-ink-soft">
           Περιγραφή SEO
         </label>
         <textarea
@@ -221,11 +218,14 @@ export function SeoTab({
 
       <SerpPreview title={effectiveTitle} description={effectiveDescription} path={`/product/${slug}`} />
 
+      <details>
+        <summary className="cursor-pointer text-sm text-ink-soft hover:text-ink">Τεχνικές ρυθμίσεις (δεν χρειάζονται συνήθως)</summary>
+        <div className="mt-4 space-y-6">
       {/* ---- Keywords ------------------------------------------------------ */}
       <fieldset className="space-y-3 border border-stone-300 bg-white p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Λέξεις-κλειδιά</legend>
         <div>
-          <label htmlFor="focusKeyword" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+          <label htmlFor="focusKeyword" className="mb-1 block text-sm text-ink-soft">
             Βασική λέξη-κλειδί
           </label>
           <input
@@ -239,9 +239,9 @@ export function SeoTab({
           />
           {focusKeyword.trim() && (
             <ul className="mt-2 space-y-1 text-xs">
-              <KeywordCheck ok={containsKeyword(effectiveTitle, focusKeyword)} label="appears in the SEO title" />
-              <KeywordCheck ok={containsKeyword(effectiveDescription, focusKeyword)} label="appears in the meta description" />
-              <KeywordCheck ok={containsKeyword(slug.replace(/-/g, " "), focusKeyword)} label="appears in the URL slug" />
+              <KeywordCheck ok={containsKeyword(effectiveTitle, focusKeyword)} label="στον τίτλο" />
+              <KeywordCheck ok={containsKeyword(effectiveDescription, focusKeyword)} label="στην περιγραφή" />
+              <KeywordCheck ok={containsKeyword(slug.replace(/-/g, " "), focusKeyword)} label="στη διεύθυνση" />
             </ul>
           )}
         </div>
@@ -254,7 +254,7 @@ export function SeoTab({
           disabled={!canEdit}
         />
         <TextField
-          label="Legacy keywords field (kept for imports)"
+          label="Λέξεις-κλειδιά από εισαγωγή αρχείου"
           name="seoKeywords"
           defaultValue={style.seoKeywords.join(", ")}
           disabled={!canEdit}
@@ -271,33 +271,32 @@ export function SeoTab({
           placeholder={`/product/${slug}`}
         />
         <SelectField
-          label="Robots"
+          label="Στις αναζητήσεις"
           name="robots"
           defaultValue={style.robots}
           disabled={!canEdit}
           options={[
-            { value: "index,follow", label: "Index, Follow" },
-            { value: "noindex,follow", label: "No Index, Follow" },
-            { value: "index,nofollow", label: "Index, No Follow" },
-            { value: "noindex,nofollow", label: "No Index, No Follow" },
+            { value: "index,follow", label: "Να εμφανίζεται" },
+            { value: "noindex,follow", label: "Να μην εμφανίζεται" },
+            { value: "index,nofollow", label: "Να εμφανίζεται, χωρίς τους συνδέσμους" },
+            { value: "noindex,nofollow", label: "Να μην εμφανίζεται, χωρίς τους συνδέσμους" },
           ]}
         />
       </div>
       {!commerceIndexable && (
         <p className="-mt-3 text-xs text-ink-soft">
-          The robots setting above is overridden to <code className="font-mono-tab">noindex,nofollow</code>{" "}
-          while the trade catalogue is private. It takes effect if that policy is ever changed.
+          Δεν ισχύει όσο ο κατάλογος είναι ιδιωτικός.
         </p>
       )}
 
       {/* ---- Social -------------------------------------------------------- */}
       <fieldset className="space-y-4 border border-stone-300 bg-white p-4">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Open Graph</legend>
-        <TextField label="OG title" name="ogTitle" defaultValue={style.ogTitle} placeholder={effectiveTitle} disabled={!canEdit} />
-        <TextAreaField label="OG description" name="ogDescription" defaultValue={style.ogDescription} rows={2} disabled={!canEdit} />
+        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Όταν στέλνεις το link (WhatsApp, Facebook)</legend>
+        <TextField label="Τίτλος" name="ogTitle" defaultValue={style.ogTitle} placeholder={effectiveTitle} disabled={!canEdit} />
+        <TextAreaField label="Περιγραφή" name="ogDescription" defaultValue={style.ogDescription} rows={2} disabled={!canEdit} />
         <div>
-          <label htmlFor="ogImageUrl" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            OG image URL
+          <label htmlFor="ogImageUrl" className="mb-1 block text-sm text-ink-soft">
+            Φωτογραφία (διεύθυνση)
           </label>
           <input
             id="ogImageUrl"
@@ -315,7 +314,7 @@ export function SeoTab({
                   type="button"
                   onClick={() => setOgImageUrl(image.publicUrl)}
                   disabled={!canEdit}
-                  title={image.altText || "Product photo"}
+                  title={image.altText || "Φωτογραφία προϊόντος"}
                   className={`h-12 w-12 border bg-cover bg-center ${
                     ogImageUrl === image.publicUrl ? "border-ink ring-1 ring-ink" : "border-stone-300"
                   }`}
@@ -331,12 +330,12 @@ export function SeoTab({
 
       <fieldset className="space-y-4 border border-stone-300 bg-white p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">X / Twitter</legend>
-        <p className="text-xs text-ink-soft">Άφησέ το κενό για τις τιμές Open Graph.</p>
-        <TextField label="Twitter title" name="twitterTitle" defaultValue={style.twitterTitle} disabled={!canEdit} />
-        <TextAreaField label="Twitter description" name="twitterDescription" defaultValue={style.twitterDescription} rows={2} disabled={!canEdit} />
-        <TextField label="Twitter image URL" name="twitterImageUrl" defaultValue={style.twitterImageUrl} disabled={!canEdit} />
+        <p className="text-xs text-ink-soft">Άφησέ το κενό για να μπουν τα ίδια με πάνω.</p>
+        <TextField label="Τίτλος" name="twitterTitle" defaultValue={style.twitterTitle} disabled={!canEdit} />
+        <TextAreaField label="Περιγραφή" name="twitterDescription" defaultValue={style.twitterDescription} rows={2} disabled={!canEdit} />
+        <TextField label="Φωτογραφία (διεύθυνση)" name="twitterImageUrl" defaultValue={style.twitterImageUrl} disabled={!canEdit} />
         <div>
-          <label htmlFor="twitterCard" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+          <label htmlFor="twitterCard" className="mb-1 block text-sm text-ink-soft">
             Τύπος κάρτας
           </label>
           <select
@@ -347,8 +346,8 @@ export function SeoTab({
             disabled={!canEdit}
             className="w-full border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal disabled:bg-stone-100"
           >
-            <option value="summary_large_image">Summary, large image</option>
-            <option value="summary">Summary</option>
+            <option value="summary_large_image">Μεγάλη φωτογραφία</option>
+            <option value="summary">Μικρή φωτογραφία</option>
           </select>
         </div>
       </fieldset>
@@ -369,19 +368,9 @@ export function SeoTab({
         />
       </div>
 
-      {/* ---- Images -------------------------------------------------------- */}
-      {images.length > 0 && missingAlt > 0 && (
-        <div className="border border-signal bg-signal/5 px-4 py-3 text-xs text-ink">
-          <strong>{missingAlt}</strong> of {images.length} photos have no alt text. Add it on the{" "}
-          <em>Images &amp; Media</em> tab, or generate it for the whole catalogue from{" "}
-          <Link href="/admin/seo/bulk" className="underline underline-offset-2">
-            Μαζικά εργαλεία SEO
-          </Link>
-          .
-        </div>
-      )}
-
       <StructuredDataPreview schema={structuredData} testUrl={`${SITE_URL}/product/${slug}`} />
+        </div>
+      </details>
 
       {canEdit && <SaveBar isPending={isPending} label="Αποθήκευση SEO" />}
     </form>
@@ -421,7 +410,7 @@ function BlankFieldHint({
 function KeywordCheck({ ok, label }: { ok: boolean; label: string }) {
   return (
     <li className={ok ? "text-positive" : "text-ink-soft"}>
-      <span aria-hidden="true">{ok ? "✓" : "○"}</span> <span>Focus keyword {ok ? "" : "does not "}{label}</span>
+      <span aria-hidden="true">{ok ? "✓" : "○"}</span> <span>{ok ? "Υπάρχει" : "Λείπει"} {label}</span>
     </li>
   );
 }

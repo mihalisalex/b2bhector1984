@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useState } from "react";
 import { inviteShop, type InviteState } from "@/lib/inviteActions";
 
@@ -23,7 +24,7 @@ export function InviteShopForm({
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch {
-      window.prompt("Copy this link:", link);
+      window.prompt("Αντίγραψε το link:", link);
     }
   }
 
@@ -45,7 +46,7 @@ export function InviteShopForm({
               </a>
             )}
             <button type="button" onClick={() => copy(state.link!)} className="rounded-full border border-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink hover:bg-ink hover:text-white">
-              {copied ? "Copied ✓" : "Copy link"}
+              {copied ? "Αντιγράφηκε ✓" : "Αντιγραφή link"}
             </button>
             <button
               type="button"
@@ -61,7 +62,7 @@ export function InviteShopForm({
         </div>
       )}
 
-      <form key={formKey} action={formAction} className="grid gap-4 border border-stone-300 bg-white p-5 sm:grid-cols-2">
+      <form key={formKey} onSubmit={keepFields(formAction)} className="grid gap-4 border border-stone-300 bg-white p-5 sm:grid-cols-2">
         <label className={LABEL}>
           Κατάστημα *
           <input name="businessName" required className={INPUT} placeholder="π.χ. Υποδήματα Παπαδάκης" />
@@ -76,7 +77,7 @@ export function InviteShopForm({
         </label>
         <label className={LABEL}>
           Κινητό (για WhatsApp)
-          <input name="phone" type="tel" className={INPUT} placeholder="69… or +49…" />
+          <input name="phone" type="tel" className={INPUT} placeholder="69… ή +49…" />
         </label>
         <label className={LABEL}>
           Χώρα *
@@ -133,7 +134,7 @@ export function InviteShopForm({
             disabled={pending}
             className="rounded-full bg-ink px-6 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
           >
-            {pending ? "Sending…" : "Send invitation"}
+            {pending ? "Αποστολή…" : "Αποστολή πρόσκλησης"}
           </button>
         </div>
       </form>

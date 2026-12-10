@@ -30,7 +30,7 @@ export function OrderNextStep({ orderId, status }: { orderId: string; status: Or
         disabled={pending}
         className="rounded-full bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
       >
-        {pending ? "Saving…" : `${next.label} →`}
+        {pending ? "Αποθήκευση…" : `${next.label} →`}
       </button>
       <span className="text-[11px] text-ink-soft">Ενημερώνει τον πελάτη με email</span>
       {state.error && <span className="max-w-[240px] text-right text-[11px] text-ember">{state.error}</span>}

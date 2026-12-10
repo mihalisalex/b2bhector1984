@@ -81,14 +81,14 @@ export function AdminApplicationsList({ applications, reps }: { applications: Ap
           </label>
           {selected.size > 0 && (
             <>
-              <span className="text-xs text-ink-soft">{selected.size} selected</span>
+              <span className="text-xs text-ink-soft">{selected.size} επιλεγμένες</span>
               <button
                 type="button"
                 onClick={applyBulkApprove}
                 disabled={isPending}
                 className="bg-ink px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
               >
-                {isPending ? "Approving…" : `Approve ${selected.size}`}
+                {isPending ? "Έγκριση…" : `Έγκριση ${selected.size}`}
               </button>
             </>
           )}
@@ -123,7 +123,7 @@ export function AdminApplicationsList({ applications, reps }: { applications: Ap
                   className="mt-1"
                   checked={selected.has(app.id)}
                   onChange={() => toggleOne(app.id)}
-                  aria-label={`Select ${app.businessName}`}
+                  aria-label={`Επιλογή ${app.businessName}`}
                 />
               )}
               <div>
@@ -134,10 +134,10 @@ export function AdminApplicationsList({ applications, reps }: { applications: Ap
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-ink-soft">
-                  {app.contactName} · {app.email} · {app.storeLocation} · {app.country} · Submitted {formatDate(app.submittedAt)}
+                  {app.contactName} · {app.email} · {app.storeLocation} · {app.country} · {formatDate(app.submittedAt)}
                 </p>
                 <p className="mt-1 text-xs text-ink-soft">
-                  {[app.businessType, app.expectedVolume, `VAT/Tax ID ${app.resaleCertId}`].filter(Boolean).join(" · ")}
+                  {[app.businessType, app.expectedVolume, `ΑΦΜ ${app.resaleCertId}`].filter(Boolean).join(" · ")}
                 </p>
               </div>
             </div>

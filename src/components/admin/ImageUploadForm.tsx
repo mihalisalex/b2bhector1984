@@ -14,7 +14,7 @@ export function ImageUploadForm({
   createUploadTarget,
   finalizeUpload,
   buttonLabel,
-  accept = "image/*",
+  accept = ".jpg,.jpeg,.png,.webp",
 }: {
   createUploadTarget: (fileName: string) => Promise<UploadTarget>;
   finalizeUpload: (path: string) => Promise<UploadState>;
@@ -30,7 +30,7 @@ export function ImageUploadForm({
     const input = e.currentTarget.elements.namedItem("file") as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) {
-      setError("Choose a file first.");
+      setError("Διάλεξε πρώτα ένα αρχείο.");
       return;
     }
 
@@ -53,7 +53,7 @@ export function ImageUploadForm({
           cacheControl: "31536000",
         });
       if (uploadError) {
-        setError(uploadError.message);
+        setError("Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά.");
         return;
       }
 

@@ -21,7 +21,7 @@ export function TextField({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+      <label htmlFor={name} className="mb-1 block text-sm text-ink-soft">
         {label}
       </label>
       <input
@@ -54,7 +54,7 @@ export function TextAreaField({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+      <label htmlFor={name} className="mb-1 block text-sm text-ink-soft">
         {label}
       </label>
       <textarea
@@ -84,7 +84,7 @@ export function SelectField({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
+      <label htmlFor={name} className="mb-1 block text-sm text-ink-soft">
         {label}
       </label>
       <select
@@ -121,15 +121,15 @@ export function CheckboxField({
   );
 }
 
-export function SaveBar({ isPending, label = "Save" }: { isPending: boolean; label?: string }) {
+export function SaveBar({ isPending, label = "Αποθήκευση" }: { isPending: boolean; label?: string }) {
   return (
     <div className="sticky bottom-0 -mx-6 border-t border-stone-300 bg-white/95 px-6 py-3 backdrop-blur lg:-mx-10 lg:px-10">
       <button
         type="submit"
         disabled={isPending}
-        className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
+        className="border border-ink bg-ink px-6 py-2.5 text-sm font-semibold text-white hover:bg-ink/85 disabled:opacity-50"
       >
-        {isPending ? "Saving…" : label}
+        {isPending ? "Αποθήκευση…" : label}
       </button>
     </div>
   );

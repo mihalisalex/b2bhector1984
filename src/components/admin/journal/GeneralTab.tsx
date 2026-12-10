@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateGeneralAction } from "@/lib/journalActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -18,16 +19,16 @@ export function GeneralTab({ post }: { post: JournalPost }) {
   }, [state]);
 
   return (
-    <form action={formAction} className="max-w-xl space-y-5 pb-20">
+    <form onSubmit={keepFields(formAction)} className="max-w-xl space-y-5 pb-20">
       <Field label="Τίτλος">
         <input name="title" defaultValue={post.title} required className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
-      <Field label="Διεύθυνση (URL)" hint={`Live at /journal/${post.slug}`}>
+      <Field label="Διεύθυνση (URL)" hint="Το κομμάτι μετά το /journal/">
         <input name="slug" defaultValue={post.slug} required className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
-      <Field label="Περίληψη" hint="Shown on the journal listing and used as a fallback meta description.">
+      <Field label="Περίληψη" hint="Φαίνεται στη λίστα άρθρων και στο Google.">
         <textarea name="excerpt" defaultValue={post.excerpt} rows={3} className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
@@ -46,12 +47,12 @@ export function GeneralTab({ post }: { post: JournalPost }) {
         </Field>
       </div>
 
-      <Field label="Ετικέτες" hint="Comma-separated.">
+      <Field label="Ετικέτες" hint="Με κόμμα ανάμεσα.">
         <input name="tags" defaultValue={post.tags.join(", ")} className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink" />
       </Field>
 
       <button type="submit" disabled={isPending} className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50">
-        {isPending ? "Saving…" : "Save"}
+        {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
       </button>
     </form>
   );

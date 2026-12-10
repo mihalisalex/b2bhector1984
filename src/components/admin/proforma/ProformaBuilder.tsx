@@ -39,11 +39,11 @@ interface Line {
 const INPUT =
   "border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal";
 const TERMS_LABEL: Record<CreditTerms, string> = {
-  prepay: "Prepay — 10% off",
-  net30: "Net 30 — 5% off",
-  net60: "Net 60 — list price",
+  prepay: "Προπληρωμή (−10%)",
+  net30: "30 ημέρες (−5%)",
+  net60: "60 ημέρες",
 };
-const LOCALE_LABEL: Record<Locale, string> = { el: "Greek", en: "English", de: "German", fr: "French" };
+const LOCALE_LABEL: Record<Locale, string> = { el: "Ελληνικά", en: "Αγγλικά", de: "Γερμανικά", fr: "Γαλλικά" };
 
 let nextKey = 0;
 const newKey = () => `l${nextKey++}`;
@@ -161,12 +161,12 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
         }),
       });
       if (!res.ok) {
-        setError((await res.text()) || "Could not generate the proforma.");
+        setError("Το προτιμολόγιο δεν δημιουργήθηκε. Δοκίμασε ξανά.");
         return;
       }
       if (delivery === "email") {
         const { sentTo, reference } = (await res.json()) as { sentTo: string; reference: string };
-        setSent(`${reference} sent to ${sentTo}.`);
+        setSent(`Το ${reference} στάλθηκε στο ${sentTo}.`);
         return;
       }
       // The filename comes from the server's Content-Disposition so the downloaded file is
@@ -183,7 +183,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
       a.remove();
       URL.revokeObjectURL(url);
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      setError("Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.");
     } finally {
       setBusy("");
     }
@@ -237,9 +237,8 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
               and quoting a long-standing customer the wrong number by accident. */}
           {selectedAccount && selectedAccount.priceMultiplier !== 1 && (
             <p className="mt-3 border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-ink">
-              <strong>{selectedAccount.businessName}</strong> has negotiated pricing (×
-              {selectedAccount.priceMultiplier}). This proforma uses standard catalogue prices at the selected terms,
-              so it will not match what this account pays when they order themselves.
+              <strong>{selectedAccount.businessName}</strong> έχει δικές του τιμές (×
+              {selectedAccount.priceMultiplier}). Το προτιμολόγιο βγαίνει με τις κανονικές τιμές του καταλόγου.
             </p>
           )}
         </section>
@@ -282,12 +281,15 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
                           <select value={line.styleId} onChange={(e) => setLineStyle(line.key, e.target.value)} className={`${INPUT} w-full`}>
                             {styles.map((s) => (
                               <option key={s.id} value={s.id}>
-                                {s.category} · {s.name}
+                                {s.name}
                               </option>
                             ))}
                           </select>
                         </td>
                         <td className="py-2 pr-3">
+                          {style?.colorways.length === 1 ? (
+                            <span className="whitespace-nowrap text-ink">{style.colorways[0].name}</span>
+                          ) : (
                           <select
                             value={line.colorwayId}
                             onChange={(e) => setLines((p) => p.map((l) => (l.key === line.key ? { ...l, colorwayId: e.target.value } : l)))}
@@ -299,8 +301,12 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
                               </option>
                             ))}
                           </select>
+                          )}
                         </td>
                         <td className="py-2 pr-3">
+                          {style?.boxTypes.length === 1 ? (
+                            <span className="whitespace-nowrap text-ink">{style.boxTypes[0].label}</span>
+                          ) : (
                           <select
                             value={line.boxTypeId}
                             onChange={(e) => setLines((p) => p.map((l) => (l.key === line.key ? { ...l, boxTypeId: e.target.value as BoxTypeId } : l)))}
@@ -312,6 +318,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
                               </option>
                             ))}
                           </select>
+                          )}
                         </td>
                         <td className="py-2 pr-3">
                           <input
@@ -396,7 +403,7 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
           disabled={!canEmail}
           className="mt-4 w-full border border-ink bg-ink px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
         >
-          {busy === "email" ? "Sending…" : "Email proforma to recipient"}
+          {busy === "email" ? "Αποστολή…" : "Αποστολή με email"}
         </button>
         <button
           type="button"
@@ -404,12 +411,12 @@ export function ProformaBuilder({ styles, accounts }: { styles: ProformaStyle[];
           disabled={!ready}
           className="mt-2 w-full border border-ink px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-ink hover:bg-ink hover:text-white disabled:opacity-50"
         >
-          {busy === "download" ? "Generating…" : "Download PDF instead"}
+          {busy === "download" ? "Δημιουργία…" : "Λήψη PDF"}
         </button>
         <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
           {canEmail
-            ? `Sends the PDF to ${email} in ${LOCALE_LABEL[locale]}. No order is created and no stock is reserved.`
-            : "Add an email address to send it, or download the PDF. No order is created and no stock is reserved."}
+            ? `Το PDF πηγαίνει στο ${email} (${LOCALE_LABEL[locale]}). Δεν δημιουργείται παραγγελία.`
+            : "Γράψε email για αποστολή ή κατέβασε το PDF. Δεν δημιουργείται παραγγελία."}
         </p>
       </aside>
     </div>

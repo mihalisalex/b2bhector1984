@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
+import { assertAllowedExtension, IMAGE_EXTENSIONS, storageFileName } from "@/lib/uploadValidation";
 import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 import type { JournalCategory, JournalPost, JournalStatus } from "@/lib/types";
 
@@ -249,7 +249,7 @@ export async function createJournalImageUploadTarget(
   fileName: string,
 ): Promise<{ bucket: string; path: string; token: string }> {
   assertAllowedExtension(fileName, IMAGE_EXTENSIONS);
-  const path = `${postId}/${crypto.randomUUID()}-${fileName}`;
+  const path = `${postId}/${storageFileName(fileName)}`;
   const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUploadUrl(path);
   if (error) throw new Error(`storage createSignedUploadUrl: ${error.message}`);
   return { bucket: BUCKET, path: data.path, token: data.token };

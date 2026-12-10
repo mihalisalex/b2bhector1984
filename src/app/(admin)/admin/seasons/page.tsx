@@ -112,7 +112,7 @@ function SeasonField({
           type="text"
           name={`${prefix}Label`}
           defaultValue={defaultLabel}
-          placeholder={`e.g. "${fallback} 2027"`}
+          placeholder={`π.χ. ${fallback} 2027`}
           required
           className="mt-1.5 w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink"
         />
@@ -137,7 +137,7 @@ function SeasonTeaserImage({ season, imageUrl, label }: { season: Season; imageU
       <ImageUploadForm
         createUploadTarget={createSeasonTeaserUploadUrlAction.bind(null, season)}
         finalizeUpload={finalizeSeasonTeaserUploadAction.bind(null, season)}
-        buttonLabel={imageUrl ? "Upload & replace" : "Upload photo"}
+        buttonLabel={imageUrl ? "Αλλαγή φωτογραφίας" : "Ανέβασμα φωτογραφίας"}
       />
     </div>
   );

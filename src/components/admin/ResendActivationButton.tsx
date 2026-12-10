@@ -36,7 +36,7 @@ export function ResendActivationButton({ applicationId }: { applicationId: strin
         disabled={pending}
         className="border border-stone-300 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft hover:border-ink hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Sending…" : "Resend activation email"}
+        {pending ? "Αποστολή…" : "Ξαναστείλε email ενεργοποίησης"}
       </button>
     </form>
   );

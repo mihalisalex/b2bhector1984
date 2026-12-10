@@ -25,7 +25,7 @@ export default async function AdminContentPage() {
   return (
     <div>
       <h1 className="font-display border-b border-stone-300 pb-6 text-2xl font-bold uppercase tracking-tight text-ink">
-        Περιεχόμενο
+        Αρχική σελίδα
       </h1>
       <p className="mt-2 text-sm text-ink-soft">Φωτογραφία και κείμενα της αρχικής σελίδας.</p>
 
@@ -56,7 +56,7 @@ export default async function AdminContentPage() {
         <ImageUploadForm
           createUploadTarget={createHeroImageUploadUrlAction}
           finalizeUpload={finalizeHeroImageUploadAction}
-          buttonLabel="Upload & replace"
+          buttonLabel="Αλλαγή φωτογραφίας"
         />
       </section>
 
@@ -81,7 +81,7 @@ export default async function AdminContentPage() {
                   className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink"
                 />
               </Field>
-              <Field label="Κείμενο, ελληνικά" hint="Empty falls back to the English text.">
+              <Field label="Κείμενο, ελληνικά" hint="Κενό δείχνει τα αγγλικά.">
                 <input
                   type="text"
                   name="announcementTextEl"
@@ -119,9 +119,7 @@ export default async function AdminContentPage() {
               Λωρίδα πρόσφατων παραγγελιών
             </label>
             <p className="mt-0.5 text-[11px] font-normal normal-case tracking-normal text-ink-soft/70">
-              The dark band on the homepage showing today&rsquo;s order counts and the month&rsquo;s
-              best seller. Every figure is a real query, and it hides itself when there is not
-              enough genuine activity to report. Unchecked hides it outright.
+              Η σκούρα λωρίδα με τις σημερινές παραγγελίες και το μοντέλο του μήνα. Κρύβεται μόνη της όταν δεν υπάρχει κίνηση.
             </p>
           </div>
 
@@ -158,7 +156,7 @@ export default async function AdminContentPage() {
               />
             </Field>
 
-            <Field label="Τίτλος, αγγλικά" hint="One line per row — each becomes a line break.">
+            <Field label="Τίτλος, αγγλικά" hint="Κάθε γραμμή εδώ είναι και γραμμή στο site.">
               <textarea
                 name="heading"
                 defaultValue={hero.heading}
@@ -167,7 +165,7 @@ export default async function AdminContentPage() {
                 className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink"
               />
             </Field>
-            <Field label="Τίτλος, ελληνικά" hint="One line per row — each becomes a line break.">
+            <Field label="Τίτλος, ελληνικά" hint="Κάθε γραμμή εδώ είναι και γραμμή στο site.">
               <textarea
                 name="headingEl"
                 defaultValue={hero.headingEl}
@@ -242,7 +240,7 @@ export default async function AdminContentPage() {
           {/* The two links are shared, not duplicated per language: they are routes, and
               each domain serves the same page at the same path. */}
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Link κύριου κουμπιού" hint="Shared by both languages.">
+            <Field label="Link κύριου κουμπιού" hint="Ίδιο και στις δύο γλώσσες.">
               <input
                 type="text"
                 name="primaryCtaHref"
@@ -251,7 +249,7 @@ export default async function AdminContentPage() {
                 className="w-full border border-stone-300 bg-white px-3 py-2 text-sm text-ink"
               />
             </Field>
-            <Field label="Link δεύτερου κουμπιού" hint="Shared by both languages.">
+            <Field label="Link δεύτερου κουμπιού" hint="Ίδιο και στις δύο γλώσσες.">
               <input
                 type="text"
                 name="secondaryCtaHref"
@@ -264,7 +262,7 @@ export default async function AdminContentPage() {
 
           <Field
             label="Ανώτατος χρόνος παράδοσης (ημέρες)"
-            hint="Shown to buyers as the estimated wait ('Made to order — ships in ~N days') for any order line that isn't fully covered by on-hand stock, for styles set to 'Made to order' on their Inventory tab. Styles set to 'Pre-order' there show no fixed ETA instead."
+            hint="Ο χρόνος παραγωγής που βλέπουν οι πελάτες στο site και στα emails."
           >
             <input
               type="number"
@@ -278,7 +276,7 @@ export default async function AdminContentPage() {
 
           <Field
             label="Μήνυμα παραγγελίας WhatsApp: κλείσιμο"
-            hint="The one free-text line in the automatic WhatsApp message sent to a buyer's phone when they request a proforma invoice — appended after the order figures (pairs, subtotal, VAT, total)."
+            hint="Η τελευταία γραμμή στο αυτόματο WhatsApp που παίρνει ο πελάτης με την παραγγελία του."
           >
             {/* Whether WhatsApp is actually wired up is invisible from inside the app — the send
                 path just logs a warning and no-ops — so an admin could edit this note for months
@@ -290,13 +288,8 @@ export default async function AdminContentPage() {
               </p>
             ) : (
               <p className="mb-2 border border-court/50 bg-court-100 px-3 py-2 text-xs text-ink">
-                <strong className="font-semibold uppercase tracking-wide">Δεν είναι συνδεδεμένο.</strong> No
-                WhatsApp message is sent to anyone yet — buyers get their order confirmation by email
-                only. This note is saved and will be used as soon as{" "}
-                <code className="font-mono-tab">WHATSAPP_ACCESS_TOKEN</code>,{" "}
-                <code className="font-mono-tab">WHATSAPP_PHONE_NUMBER_ID</code> and{" "}
-                <code className="font-mono-tab">WHATSAPP_TEMPLATE_NAME</code> are set and Meta has
-                approved the message template.
+                <strong className="font-semibold uppercase tracking-wide">Δεν είναι συνδεδεμένο.</strong>{" "}
+                Οι πελάτες παίρνουν την επιβεβαίωση μόνο με email.
               </p>
             )}
             <textarea

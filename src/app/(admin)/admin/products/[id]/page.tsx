@@ -1,76 +1,72 @@
 import { notFound } from "next/navigation";
 import { getStyleDetailForAdmin } from "@/lib/data/productAdmin";
 import { getAllStylesForAdmin } from "@/lib/data/styles";
-import { getAllBrands } from "@/lib/data/brands";
-import { getAllSuppliers } from "@/lib/data/suppliers";
-import { getAllCollections } from "@/lib/data/collections";
-import { getAllWarehouses } from "@/lib/data/warehouses";
-import { getWarehouseBreakdownForStyle } from "@/lib/data/inventory";
-import { listMovementsForStyle } from "@/lib/data/inventoryMovements";
 import { listImagesForStyle } from "@/lib/data/styleImages";
 import { listSlugHistory } from "@/lib/data/seoRedirects";
 import { getSeoSettings } from "@/lib/data/seoSettings";
-import { getStyleAnalytics } from "@/lib/data/styleAnalytics";
+import { isSeasonOpenFor } from "@/lib/data/seasonSettings";
 import { getCurrentAccount } from "@/lib/session";
-import { hasPermission } from "@/lib/data/permissions";
-import { PRODUCT_PERMISSION_KEYS } from "@/lib/data/permissions";
+import { hasPermission, PRODUCT_PERMISSION_KEYS } from "@/lib/data/permissions";
+import { modelSiblings } from "@/lib/modelColours";
 import { ProductEditorShell } from "@/components/admin/products/editor/ProductEditorShell";
-import { parseTab } from "@/components/admin/products/editor/tabs";
 import type { ProductPermissionKey } from "@/lib/types";
+
+export const metadata = { title: "Προϊόν — Admin" };
 
 export default async function ProductEditorPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; newColour?: string }>;
+  searchParams: Promise<{ tab?: string; new?: string }>;
 }) {
-  const [{ id }, { tab, newColour }] = await Promise.all([params, searchParams]);
+  const [{ id }, { tab, new: created }] = await Promise.all([params, searchParams]);
   const style = await getStyleDetailForAdmin(id);
   if (!style) notFound();
 
-  const [allStyles, brands, suppliers, collections, warehouses, warehouseStock, movements, images, slugHistory, seoSettings, account] =
-    await Promise.all([
-      getAllStylesForAdmin(),
-      getAllBrands(),
-      getAllSuppliers(),
-      getAllCollections(),
-      getAllWarehouses(),
-      getWarehouseBreakdownForStyle(id),
-      listMovementsForStyle(id),
-      listImagesForStyle(id),
-      listSlugHistory(id),
-      getSeoSettings(),
-      getCurrentAccount(),
-    ]);
-
-  const onHandNow = warehouseStock.reduce((sum, row) => sum + row.onHand, 0);
-  const analytics = await getStyleAnalytics(style, onHandNow);
+  const [allStyles, images, slugHistory, seoSettings, seasonOpen, account] = await Promise.all([
+    getAllStylesForAdmin(),
+    listImagesForStyle(id),
+    listSlugHistory(id),
+    getSeoSettings(),
+    isSeasonOpenFor(style.season),
+    getCurrentAccount(),
+  ]);
 
   const permissionEntries = await Promise.all(
     PRODUCT_PERMISSION_KEYS.map(async (key) => [key, await hasPermission(account?.adminRole, key)] as const),
   );
-  const permissions = Object.fromEntries(permissionEntries) as Record<ProductPermissionKey, boolean>;
+
+  const hiddenBecause =
+    style.status === "archived"
+      ? "έχει αποσυρθεί."
+      : style.status !== "active"
+        ? "είναι πρόχειρο."
+        : style.colorways.length === 0
+          ? "δεν έχει χρώμα."
+          : !seasonOpen
+            ? `η ${style.season === "winter" ? "χειμερινή" : "καλοκαιρινή"} σεζόν είναι κλειστή.`
+            : undefined;
 
   return (
     <ProductEditorShell
+      // A different product is a different form: without this, jumping between colours would carry
+      // one product's unsaved text into the other.
+      key={style.id}
       style={style}
-      allStyles={allStyles}
-      brands={brands}
-      suppliers={suppliers}
-      collections={collections}
-      warehouses={warehouses}
-      warehouseStock={warehouseStock}
-      movements={movements}
+      siblings={modelSiblings(style, allStyles.filter((s) => s.status !== "archived" || s.id === id)).map((s) => ({
+        id: s.id,
+        colour: s.colorways[0]?.name ?? s.styleNumber,
+        swatch: s.colorways[0]?.swatch[0] ?? "#ffffff",
+      }))}
       images={images}
-      analytics={analytics}
-      permissions={permissions}
+      permissions={Object.fromEntries(permissionEntries) as Record<ProductPermissionKey, boolean>}
       slugHistory={slugHistory}
       commerceIndexable={seoSettings.commerceIndexable}
-      // Any tab can be deep-linked (?tab=pricing, ?tab=inventory…); the shell keeps this
-      // in sync as the admin clicks around.
-      initialTab={parseTab(tab)}
-      isNewColour={newColour === "1"}
+      hiddenBecause={hiddenBecause}
+      justCreated={created === "colour" || created === "style" ? created : undefined}
+      // The SEO pages link here with ?tab=seo.
+      openSeo={tab === "seo"}
     />
   );
 }

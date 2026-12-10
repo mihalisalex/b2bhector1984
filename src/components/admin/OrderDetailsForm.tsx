@@ -1,9 +1,10 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState } from "react";
 import { updateOrderDetailsAction } from "@/lib/adminActions";
 import type { FormState } from "@/lib/actions";
-import { TERMS_LABEL } from "@/lib/pricing";
+import { TERMS_EL } from "@/lib/orderLabels";
 import { Button } from "@/components/ui/Button";
 import type { CreditTerms, ShipToAddress } from "@/lib/types";
 
@@ -34,7 +35,7 @@ export function OrderDetailsForm({
   const [state, formAction, pending] = useActionState(updateOrderDetailsAction.bind(null, orderId, accountId), initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form onSubmit={keepFields(formAction)} className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Όροι πληρωμής</span>
@@ -45,7 +46,7 @@ export function OrderDetailsForm({
           >
             {TERMS_OPTIONS.map((t) => (
               <option key={t} value={t}>
-                {TERMS_LABEL[t]}
+                {TERMS_EL[t]}
               </option>
             ))}
           </select>
@@ -110,7 +111,7 @@ export function OrderDetailsForm({
       )}
 
       <Button type="submit" size="sm" className="self-start" disabled={pending}>
-        {pending ? "Saving…" : "Save changes"}
+        {pending ? "Αποθήκευση…" : "Αποθήκευση"}
       </Button>
     </form>
   );

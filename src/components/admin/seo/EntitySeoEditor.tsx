@@ -1,5 +1,6 @@
 "use client";
 
+import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { resetEntityMetaAction, updateEntityMetaAction } from "@/lib/seoActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
@@ -126,7 +127,7 @@ function EntityForm({
   const effectiveDescription = description.trim() || target.defaultDescription;
 
   return (
-    <form action={formAction} className="max-w-3xl space-y-5">
+    <form onSubmit={keepFields(formAction)} className="max-w-3xl space-y-5">
       <header className="border-b border-stone-300 pb-4">
         <h2 className="font-display text-lg font-bold uppercase tracking-tight text-ink">{target.label}</h2>
         <p className="mt-1 font-mono-tab text-xs text-ink-soft">{target.path}</p>
@@ -259,7 +260,7 @@ function EntityForm({
             disabled={isPending}
             className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
           >
-            {isPending ? "Saving…" : "Save"}
+            {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
           </button>
           {override && <ResetButton type={target.type} entityKey={target.key} label={target.label} />}
         </div>

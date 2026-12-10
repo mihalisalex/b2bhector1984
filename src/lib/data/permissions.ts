@@ -13,12 +13,12 @@ export const ADMIN_ROLES: AdminRole[] = [
 ];
 
 export const ADMIN_ROLE_LABEL: Record<AdminRole, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  inventory_manager: "Inventory Manager",
-  sales_manager: "Sales Manager",
+  super_admin: "Πλήρης διαχειριστής",
+  admin: "Διαχειριστής",
+  inventory_manager: "Αποθήκη",
+  sales_manager: "Πωλήσεις",
   marketing: "Marketing",
-  content_editor: "Content Editor",
+  content_editor: "Κείμενα",
 };
 
 export const PRODUCT_PERMISSION_KEYS: ProductPermissionKey[] = [
@@ -38,19 +38,19 @@ export const PRODUCT_PERMISSION_KEYS: ProductPermissionKey[] = [
 ];
 
 export const PRODUCT_PERMISSION_LABEL: Record<ProductPermissionKey, string> = {
-  "products.view": "View products",
-  "products.create": "Create products",
-  "products.edit": "Edit product details",
-  "products.delete": "Archive / delete products",
-  "products.pricing": "Edit pricing",
-  "products.inventory": "Edit inventory",
-  "products.seo": "Edit SEO & content",
-  "products.bulk": "Bulk actions",
-  "products.import_export": "Import / export",
-  "products.permissions": "Manage role permissions",
-  "orders.manage": "Manage orders & proformas",
-  "accounts.manage": "Manage buyer accounts, applications & reps",
-  "content.manage": "Edit homepage, seasons & journal",
+  "products.view": "Βλέπει προϊόντα",
+  "products.create": "Φτιάχνει προϊόντα",
+  "products.edit": "Αλλάζει προϊόντα",
+  "products.delete": "Διαγράφει προϊόντα",
+  "products.pricing": "Αλλάζει τιμές",
+  "products.inventory": "Αλλάζει απόθεμα",
+  "products.seo": "Αλλάζει SEO",
+  "products.bulk": "Μαζικές αλλαγές",
+  "products.import_export": "Εισαγωγή και εξαγωγή",
+  "products.permissions": "Αλλάζει δικαιώματα",
+  "orders.manage": "Παραγγελίες και προτιμολόγια",
+  "accounts.manage": "Πελάτες, αιτήσεις, εκπρόσωποι",
+  "content.manage": "Αρχική, σεζόν, άρθρα",
 };
 
 /** role -> permission_key -> allowed. Fails open to "super_admin can do everything,

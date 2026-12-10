@@ -240,7 +240,7 @@ function GenerateMissingSeoCard() {
         disabled={isPending}
         className="mt-3 border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
       >
-        {isPending ? "Generating…" : "Generate"}
+        {isPending ? "Δημιουργία…" : "Δημιουργία"}
       </button>
     </form>
   );
@@ -267,7 +267,7 @@ function GenerateAltTextCard() {
         disabled={isPending}
         className="mt-3 border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
       >
-        {isPending ? "Writing…" : "Generate alt text"}
+        {isPending ? "Δημιουργία…" : "Δημιουργία περιγραφών φωτογραφιών"}
       </button>
     </form>
   );
@@ -335,7 +335,7 @@ function BulkEditBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
         disabled={isPending}
         className="border border-ink bg-ink px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white disabled:opacity-50"
       >
-        {isPending ? "Applying…" : "Apply"}
+        {isPending ? "Εφαρμογή…" : "Εφαρμογή"}
       </button>
     </form>
   );

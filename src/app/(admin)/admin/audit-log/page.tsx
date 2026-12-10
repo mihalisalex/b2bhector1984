@@ -1,5 +1,6 @@
 import { listAuditEntriesPage } from "@/lib/data/auditLog";
 import { getAccountById } from "@/lib/data/accounts";
+import { auditActionName } from "@/lib/auditLabels";
 import { formatDate } from "@/lib/format";
 import { AuditLogFilterBar } from "@/components/admin/AuditLogFilterBar";
 import { Pagination } from "@/components/admin/products/Pagination";
@@ -39,7 +40,7 @@ export default async function AdminAuditLogPage({ searchParams }: { searchParams
 
       {entries.length === 0 ? (
         <div className="mt-6 border border-dashed border-stone-300 bg-stone-100 px-6 py-16 text-center text-sm text-ink-soft">
-          {q ? `No admin actions match "${q}".` : "No admin actions logged yet."}
+          {q ? `Τίποτα για «${q}».` : "Τίποτα ακόμα."}
         </div>
       ) : (
         <>
@@ -63,8 +64,8 @@ export default async function AdminAuditLogPage({ searchParams }: { searchParams
                     <td className="px-3 py-2 text-ink-soft">
                       {entry.actorAccountId ? (actorNameById.get(entry.actorAccountId) ?? entry.actorAccountId) : "—"}
                     </td>
-                    <td className="font-mono-tab px-3 py-2 text-ink">{entry.action}</td>
-                    <td className="font-mono-tab px-3 py-2 text-ink-soft">{entry.targetType} · {entry.targetId}</td>
+                    <td className="px-3 py-2 text-ink">{auditActionName(entry.action)}</td>
+                    <td className="font-mono-tab px-3 py-2 text-ink-soft">{entry.targetId}</td>
                     <td className="px-3 py-2 text-ink-soft">{entry.detail ?? "—"}</td>
                   </tr>
                 ))}

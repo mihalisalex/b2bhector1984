@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { assertAllowedExtension, IMAGE_EXTENSIONS } from "@/lib/uploadValidation";
+import { assertAllowedExtension, IMAGE_EXTENSIONS, storageFileName } from "@/lib/uploadValidation";
 import { fromDbId, toDbId } from "@/lib/data/dbIds";
 import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 
@@ -89,7 +89,7 @@ export async function createStyleImageUploadTarget(
   fileName: string,
 ): Promise<{ bucket: string; path: string; token: string }> {
   assertAllowedExtension(fileName, IMAGE_EXTENSIONS);
-  const path = `${styleId}/${crypto.randomUUID()}-${fileName}`;
+  const path = `${styleId}/${storageFileName(fileName)}`;
   const { data, error } = await supabaseAdmin.storage.from(BUCKET).createSignedUploadUrl(path);
   if (error) throw new Error(`storage createSignedUploadUrl: ${error.message}`);
   return { bucket: BUCKET, path: data.path, token: data.token };
@@ -194,7 +194,7 @@ export async function updateImageColorway(styleId: string, imageId: string, colo
 export async function deleteStyleImage(imageId: string): Promise<void> {
   const { data, error: fetchError } = await supabaseAdmin
     .from("style_images")
-    .select("storage_path")
+    .select("storage_path, style_id, is_primary")
     .eq("id", imageId)
     .limit(1);
   if (fetchError) throw new Error(`style_images: ${fetchError.message}`);
@@ -202,6 +202,12 @@ export async function deleteStyleImage(imageId: string): Promise<void> {
 
   const { error } = await supabaseAdmin.from("style_images").delete().eq("id", imageId);
   if (error) throw new Error(`style_images: ${error.message}`);
+
+  // Only the main photo is shown on cards, so deleting it without a successor blanked the product.
+  if (data?.[0]?.is_primary) {
+    const [next] = await listImagesForStyle(data[0].style_id);
+    if (next) await setPrimaryImage(data[0].style_id, next.id);
+  }
 
   if (storagePath) {
     const { error: removeError } = await supabaseAdmin.storage.from(BUCKET).remove([storagePath]);

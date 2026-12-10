@@ -91,7 +91,7 @@ function SaveButton({ isPending, canEdit }: { isPending: boolean; canEdit: boole
       disabled={isPending}
       className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50"
     >
-      {isPending ? "Saving…" : "Save changes"}
+      {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
     </button>
   );
 }

@@ -2,39 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { PRODUCT_CATEGORIES, PRODUCT_SEASONS } from "@/lib/productLabels";
 
 const STATUS_OPTIONS = [
-  { value: "all", label: "Όλες οι καταστάσεις" },
+  { value: "all", label: "Όλα" },
   { value: "active", label: "Ενεργά" },
   { value: "draft", label: "Πρόχειρα" },
-  { value: "archived", label: "Αρχειοθετημένα" },
+  { value: "archived", label: "Αποσύρθηκαν" },
 ];
 
-const SEASON_OPTIONS = [
-  { value: "", label: "Όλες οι σεζόν" },
-  { value: "winter", label: "Χειμερινά" },
-  { value: "summer", label: "Καλοκαιρινά" },
-  { value: "both", label: "Και οι δύο σεζόν" },
-];
-
-const MISSING_OPTIONS = [
-  { value: "", label: "Πλήρη και ελλιπή" },
-  { value: "photo", label: "Χωρίς φωτογραφία" },
-  { value: "greek", label: "Χωρίς ελληνικά" },
-];
+const SEASON_OPTIONS = [{ value: "", label: "Όλες οι σεζόν" }, ...PRODUCT_SEASONS];
 
 const SORT_OPTIONS = [
-  { value: "newest", label: "Νεότερα" },
-  { value: "oldest", label: "Παλαιότερα" },
-  { value: "alphabetical", label: "Αλφαβητικά" },
-  { value: "price_asc", label: "Τιμή: μικρή προς μεγάλη" },
-  { value: "price_desc", label: "Τιμή: μεγάλη προς μικρή" },
-  { value: "best_selling", label: "Περισσότερες πωλήσεις" },
+  { value: "alphabetical", label: "Με τη σειρά των κωδικών" },
+  { value: "newest", label: "Νεότερα πρώτα" },
+  { value: "price_asc", label: "Φθηνότερα πρώτα" },
+  { value: "price_desc", label: "Ακριβότερα πρώτα" },
 ];
 
 const SELECT = "border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal";
 
-export function ProductFilterBar({ categories }: { categories: { value: string; label: string }[] }) {
+export function ProductFilterBar() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -79,11 +67,10 @@ export function ProductFilterBar({ categories }: { categories: { value: string; 
         className="w-full max-w-xs border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal"
         aria-label="Αναζήτηση προϊόντων"
       />
-      {filter("Σεζόν", "season", "", SEASON_OPTIONS)}
-      {filter("Κατηγορία", "category", "", [{ value: "", label: "Όλες οι κατηγορίες" }, ...categories])}
       {filter("Κατάσταση", "status", "all", STATUS_OPTIONS)}
-      {filter("Ελλιπή", "missing", "", MISSING_OPTIONS)}
-      {filter("Ταξινόμηση", "sort", "newest", SORT_OPTIONS)}
+      {filter("Σεζόν", "season", "", SEASON_OPTIONS)}
+      {filter("Κατηγορία", "category", "", [{ value: "", label: "Όλες οι κατηγορίες" }, ...PRODUCT_CATEGORIES])}
+      {filter("Ταξινόμηση", "sort", "alphabetical", SORT_OPTIONS)}
     </div>
   );
 }
