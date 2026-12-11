@@ -1,0 +1,92 @@
+# A daily encrypted copy of Hector's database, kept off the owner's Mac.
+#
+# Supabase's free plan keeps no backups. The Mac makes one a day too, with the photos
+# (~/HectorBackups); this covers losing the Mac. Same design as the Alexandris e-shop's.
+#
+# The dump holds customers' details, so it is encrypted before it leaves the runner. The public
+# key here (.github/backup-public.pem) can only lock. The private key that unlocks is the
+# Alexandris one, held by the owner and never in GitHub.
+#
+# To open one: unzip the artifact, then
+#   openssl pkeyutl -decrypt -inkey <private key> -pkeyopt rsa_padding_mode:oaep \
+#     -pkeyopt rsa_oaep_md:sha256 -in hector-db-….key.enc -out key.txt
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:key.txt -in hector-db-….dump.enc -out backup.dump
+#   pg_restore --list backup.dump
+# Delete key.txt and backup.dump afterwards.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # The same code also lives in a PUBLIC repository, where this must never run.
+    if: github.repository == 'alexandrisstores/b2bhector1984'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/backup-public.pem
+            certs/supabase-prod-ca-2021.crt
+          sparse-checkout-cone-mode: false
+
+      # At least the server's major version (Supabase runs 17); Ubuntu's own package lags.
+      - name: Install pg_dump
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Dump
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PGSSLMODE: verify-full
+          PGSSLROOTCERT: certs/supabase-prod-ca-2021.crt
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::BACKUP_DATABASE_URL secret is not set"; exit 1; }
+          echo "STAMP=$(date -u +%Y-%m-%dT%H%MZ)" >> "$GITHUB_ENV"
+          # Anything after "?" (sslmode=require) would override the stricter check above.
+          # Sign-in and password-reset codes are left out: no use after a restore.
+          /usr/lib/postgresql/18/bin/pg_dump "${DATABASE_URL%%\?*}" --schema=public --format=custom --no-owner \
+            --exclude-table-data=public.sessions --exclude-table-data=public.password_reset_tokens --file=backup.dump
+
+      # Reads the dump back, so an empty one fails loudly. Counts only: no customer data in logs.
+      - name: Check and count
+        run: |
+          rows() { /usr/lib/postgresql/18/bin/pg_restore --data-only --schema=public --table="$1" --file=- backup.dump | awk '/^COPY /{on=1;next} /^\\\.$/{on=0} on{n++} END{print n+0}'; }
+          for table in accounts styles style_images; do
+            test "$(rows $table)" -gt 0 || { echo "::error::no rows for $table in the dump"; exit 1; }
+          done
+          LINE="$(TZ=Europe/Athens date '+%d/%m/%Y %H:%M') (Greek time) · $(rows styles) shoes · $(rows accounts) accounts · $(rows orders) orders · $(rows quotes) quotes · $(du -h backup.dump | cut -f1)"
+          { echo "### ✅ Backup $STAMP"; echo; echo "$LINE"; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Encrypt
+        run: |
+          KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$KEY"
+          KEY="$KEY" openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KEY -in backup.dump -out "hector-db-$STAMP.dump.enc"
+          printf '%s' "$KEY" | openssl pkeyutl -encrypt -pubin -inkey .github/backup-public.pem \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "hector-db-$STAMP.key.enc"
+          rm backup.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hector-db-${{ env.STAMP }}
+          path: |
+            hector-db-${{ env.STAMP }}.dump.enc
+            hector-db-${{ env.STAMP }}.key.enc
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
