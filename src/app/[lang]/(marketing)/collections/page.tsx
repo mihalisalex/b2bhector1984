@@ -1,4 +1,5 @@
 import { getStorefrontStyles, CATEGORY_LABEL } from "@/lib/data/styles";
+import { categoryLabel } from "@/lib/data/styleLabels";
 import { getSeasonSettings, toSeasonOptions } from "@/lib/data/seasonSettings";
 import type { Category, Season } from "@/lib/types";
 import { LinkButton } from "@/components/ui/Button";
@@ -55,6 +56,9 @@ export default async function CollectionsPage({
     getDictionary(locale),
   ]);
   const d = dict.collections;
+  const labels = Object.fromEntries(
+    (Object.keys(CATEGORY_LABEL) as Category[]).map((c) => [c, categoryLabel(dict, c)]),
+  ) as Record<Category, string>;
   const seasonOptions = toSeasonOptions(seasonSettings);
   const enabledSeasonValues = seasonOptions.map((s) => s.value);
   const initialSeason = enabledSeasonValues.includes(season as Season)
@@ -73,7 +77,7 @@ export default async function CollectionsPage({
       (!initialCategory || s.category === initialCategory),
   );
   const collectionSchema = buildCollectionSchema({
-    name: initialCategory ? CATEGORY_LABEL[initialCategory] : d.heading,
+    name: initialCategory ? labels[initialCategory] : d.heading,
     description: `${seeded.length} styles from the Hector Footwear ${initialSeason ?? "current"} collection.`,
     path: withLocale(locale, "/collections"),
     // Each item is the product's own page, on this locale's domain. Every entry used to be
@@ -113,7 +117,7 @@ export default async function CollectionsPage({
       <CollectionsExplorer
         styles={styles.map(withoutPrices)}
         seasonOptions={seasonOptions}
-        categoryLabel={CATEGORY_LABEL}
+        categoryLabel={labels}
         locale={locale}
         dict={d}
         initialSeason={initialSeason}
