@@ -179,6 +179,10 @@ const fr: Dictionary = {
   },
   sizeRun: "EU {from}–{to}",
   actions: {
+    orderSaveFailed: "Votre commande n'a pas pu être enregistrée et rien n'a été facturé. Réessayez ou contactez {rep} si le problème persiste.",
+    notEnoughStock: "Le stock de {name} (carton de {pairs} paires) ne suffit pas pour cette commande. Réduisez la quantité ou contactez {rep}.",
+    passwordTooShort: "Le mot de passe doit contenir au moins {min} caractères.",
+    tooManyAttempts: "Trop de tentatives. Réessayez dans {minutes} min.",
     cartSeasonClosed: "{name} est fermé aux commandes pour le moment. Veuillez le retirer de votre panier.",
     loginFailed: "Aucun compte actif ne correspond à cet e-mail et ce mot de passe.",
     accountNotActivated: "Ce compte n'est pas encore activé. Contactez votre représentant.",
@@ -320,6 +324,10 @@ const fr: Dictionary = {
     shellFooterLine2: "Ceci est un e-mail transactionnel concernant votre compte de gros.",
   },
   dashboard: {
+    termsManagedByRep: "Pour modifier vos conditions de paiement, votre minimum de commande ou les données de votre entreprise, contactez-nous.",
+    accountIntro: "Vos coordonnées, votre mot de passe et vos adresses de livraison.",
+    edit: "Modifier",
+    includeCountryCode: "Indiquez l'indicatif du pays.",
     upToDays: "jusqu’à {days} jours",
     newOrder: "Nouvelle commande",
     title: "Tableau de bord",
@@ -596,6 +604,7 @@ const fr: Dictionary = {
     meterAria: "Minimum de commande : {count} sur {min} paires. Ouvrir le panier.",
   },
   checkout: {
+    belowMinimum: "La commande minimum est de {min} paires. Ajoutez-en {missing} pour continuer.",
     termsNote: "Prix affichés : {terms}. Vous choisissez le mode de paiement à la caisse.",
     addressNeeded: "Où envoyer votre commande ? Nous ne le demandons qu’une fois — l’adresse figure aussi sur votre facture.",
     cartEmptyTitle: "Votre panier est vide",
@@ -651,6 +660,7 @@ const fr: Dictionary = {
     nextSteps: "Ce n’est pas un débit. Nous vérifions la production pour ces quantités exactes, puis vous envoyons la facture avec le prix final, la date de livraison et les coordonnées de paiement — généralement sous un jour ouvré. La demande apparaît immédiatement dans votre historique de commandes.",
   },
   auth: {
+    activateAccount: "Activer mon compte",
     portalEyebrow: "Portail de gros",
     portalHeadline: "Tout ce dont votre magasin a besoin pour commander Hector Footwear, au même endroit.",
     portalBody:

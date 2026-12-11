@@ -9,6 +9,7 @@ import { OrderJourney } from "@/components/order/OrderJourney";
 import { t } from "@/i18n/format";
 import { withLocale } from "@/i18n/paths";
 import { vatPercent } from "@/lib/tax";
+import { keepFields } from "@/lib/keepFields";
 import { placeOrder, type CheckoutState } from "@/lib/actions";
 import type { Account, BoxTypeId, CreditTerms } from "@/lib/types";
 import { Button, LinkButton } from "@/components/ui/Button";
@@ -68,7 +69,7 @@ export function CheckoutForm({ account }: { account: Account }) {
   );
   const grandTotal = useMemo(() => Math.round((cartTotal + vatTotal) * 100) / 100, [cartTotal, vatTotal]);
   const totalPairs = useMemo(() => styleGroups.reduce((sum, g) => sum + g.totalPairs, 0), [styleGroups]);
-  const minimumError = getOrderMinimumError(totalPairs, account.minOrderPairs);
+  const minimumError = getOrderMinimumError(c.belowMinimum, totalPairs, account.minOrderPairs);
 
   // Preview only — mirrors the same on-hand comparison PrimaryPurchasePanel/QuickAdd/
   // OrderableLinesheet already show per line, just rolled up per style here. The real,
@@ -116,7 +117,7 @@ export function CheckoutForm({ account }: { account: Account }) {
   }
 
   return (
-    <form action={formAction} className="mt-6 grid grid-cols-1 gap-10 pb-24 lg:grid-cols-[1fr_400px] lg:pb-0">
+    <form action={formAction} onSubmit={keepFields(formAction)} className="mt-6 grid grid-cols-1 gap-10 pb-24 lg:grid-cols-[1fr_400px] lg:pb-0">
       <div className="flex flex-col gap-8">
         {/* The whole process before they commit — a first-time buyer's main worry is what
             happens after pressing the button, and the answer is not "you get charged". */}
@@ -305,7 +306,7 @@ export function CheckoutForm({ account }: { account: Account }) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-semibold tabular-nums text-ink">{eur(grandTotal)}</p>
-            <p className="truncate text-[10px] text-ink-soft">{totalPairs} pairs</p>
+            <p className="truncate text-[10px] text-ink-soft">{t(c.pairsCount, { count: totalPairs })}</p>
           </div>
           <Button type="submit" disabled={pending || !!minimumError} className="shrink-0">
             {pending ? c.submitting : c.submitOrder}

@@ -10,7 +10,15 @@ import type { Account, Application } from "@/lib/types";
 
 export const SESSION_COOKIE = "hector_session";
 export const APPLICATION_COOKIE = "hector_application";
-export const SESSION_MAX_AGE = 60 * 60 * 24 * 14; // 14 days
+const DAY = 60 * 60 * 24;
+
+/**
+ * How long a sign-in lasts, in seconds. A shop orders a few times a year, so after two weeks
+ * every link sent to one met a password screen. The admin sees every customer, so it stays short.
+ */
+function sessionMaxAge(role: Account["role"]): number {
+  return role === "buyer" ? 90 * DAY : 14 * DAY;
+}
 
 /**
  * Sessions are a random opaque token in a DB-backed `sessions` table, not the
@@ -39,9 +47,9 @@ function authCookieOptions(maxAge: number) {
 }
 
 /** Single place that writes the signed-in cookie — used by login and by activateAccount. */
-export async function setSessionCookie(token: string): Promise<void> {
+export async function setSessionCookie(token: string, role: Account["role"]): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE, token, authCookieOptions(SESSION_MAX_AGE));
+  store.set(SESSION_COOKIE, token, authCookieOptions(sessionMaxAge(role)));
 }
 
 export async function setApplicationCookie(applicationId: string, maxAge: number): Promise<void> {
@@ -49,9 +57,9 @@ export async function setApplicationCookie(applicationId: string, maxAge: number
   store.set(APPLICATION_COOKIE, applicationId, authCookieOptions(maxAge));
 }
 
-export async function createSession(accountId: string): Promise<string> {
+export async function createSession(accountId: string, role: Account["role"]): Promise<string> {
   const token = randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + SESSION_MAX_AGE * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + sessionMaxAge(role) * 1000).toISOString();
   const { error } = await supabaseAdmin.from("sessions").insert({ token, account_id: accountId, expires_at: expiresAt });
   if (error) throw new Error(`sessions: ${error.message}`);
   return token;
@@ -65,7 +73,7 @@ export async function destroySession(token: string): Promise<void> {
 /**
  * Revokes every session for an account. Called on password change/reset: a password is
  * usually rotated *because* it may be compromised, so leaving already-issued sessions
- * alive would let an attacker keep their foothold for the full 14-day cookie lifetime.
+ * alive would let an attacker keep their foothold for the rest of the cookie lifetime.
  */
 export async function destroyAllSessionsForAccount(accountId: string): Promise<void> {
   const { error } = await supabaseAdmin.from("sessions").delete().eq("account_id", accountId);

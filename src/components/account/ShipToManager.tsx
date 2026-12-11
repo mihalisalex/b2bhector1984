@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { useActionState, useState } from "react";
+import { keepFields } from "@/lib/keepFields";
 import {
   addShipToAddress,
   updateShipToAddress,
@@ -80,7 +81,7 @@ function AddressCard({
       </div>
       <div className="flex items-center gap-3">
         <TextAction tone="neutral" onClick={onEdit}>
-          Edit
+          {d.edit}
         </TextAction>
         {!address.isDefault && (
           <form action={setDefaultShipToAddress}>
@@ -126,7 +127,7 @@ function AddressForm({
   }, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-3 border border-ink bg-stone-50 p-4">
+    <form action={formAction} onSubmit={keepFields(formAction)} className="flex flex-col gap-3 border border-ink bg-stone-50 p-4">
       {mode === "edit" && address && <input type="hidden" name="shipToId" value={address.id} />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label={d.addressLabel} name="label" defaultValue={address?.label} required />

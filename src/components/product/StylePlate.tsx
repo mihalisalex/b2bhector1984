@@ -15,6 +15,7 @@ export function StylePlate({
   dense = false,
   priority = false,
   imagePosition,
+  sizes = dense ? "260px" : "(min-width: 1024px) 440px, 100vw",
 }: {
   swatch: [string, string?];
   styleNumber?: string;
@@ -27,6 +28,8 @@ export function StylePlate({
   priority?: boolean;
   /** CSS object-position, when the frame crops the photo and the subject is off-centre. */
   imagePosition?: string;
+  /** How wide the photo is on screen, so phones aren't sent a desktop-sized file. */
+  sizes?: string;
 }) {
   if (imageUrl) {
     return (
@@ -35,7 +38,7 @@ export function StylePlate({
           src={imageUrl}
           alt={alt}
           fill
-          sizes="(min-width: 1024px) 440px, 100vw"
+          sizes={sizes}
           className="object-cover"
           style={imagePosition ? { objectPosition: imagePosition } : undefined}
           priority={priority}

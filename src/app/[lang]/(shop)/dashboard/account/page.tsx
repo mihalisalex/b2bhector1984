@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { withLocale } from "@/i18n/paths";
+import { t } from "@/i18n/format";
 import { getDictionary } from "@/i18n/getDictionary";
 import type { Locale } from "@/i18n/config";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/session";
-import { TERMS_LABEL, MIN_ORDER_PAIRS } from "@/lib/pricing";
+import { MIN_ORDER_PAIRS } from "@/lib/pricing";
 import { formatDate, telHref } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
@@ -23,7 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function AccountPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   const locale = lang as Locale;
-  const d = (await getDictionary(locale)).dashboard;
+  const dict = await getDictionary(locale);
+  const d = dict.dashboard;
+  const terms = { prepay: dict.checkout.termsPrepay, net30: dict.checkout.termsNet30, net60: dict.checkout.termsNet60 };
   const account = await getCurrentAccount();
   if (!account) redirect(withLocale(locale, "/login"));
 
@@ -34,11 +37,11 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
           <Link href={withLocale(locale, "/dashboard")} className="hover:text-ink">
             {d.title}
           </Link>{" "}
-          / Account
+          / {d.account}
         </p>
         <h1 className="font-display mt-1 text-2xl font-bold uppercase tracking-tight text-ink">{d.account}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          {account.businessName} · manage your contact info, password, and shipping addresses.
+          {account.businessName} · {d.accountIntro}
         </p>
       </div>
 
@@ -79,16 +82,15 @@ export default async function AccountPage({ params }: { params: Promise<{ lang: 
         <section className="border border-stone-300 bg-white p-5">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{d.billingAndTerms}</h2>
           <div className="mt-4 grid grid-cols-2 gap-4">
-            <Stat label={d.paymentTerms} value={TERMS_LABEL[account.creditTerms]} />
-            <Stat label={d.minimumOrder} value={`${account.minOrderPairs ?? MIN_ORDER_PAIRS} pairs`} />
+            <Stat label={d.paymentTerms} value={terms[account.creditTerms]} />
+            <Stat label={d.minimumOrder} value={t(dict.checkout.pairsCount, { count: account.minOrderPairs ?? MIN_ORDER_PAIRS })} />
             <Stat label={d.resaleCert} value={account.resaleCertId} />
             <Stat label={d.businessType} value={account.businessType} />
             <Stat label={d.storeLocation} value={account.storeLocation} />
             <Stat label={d.applied} value={formatDate(account.appliedAt, locale)} />
           </div>
           <p className="mt-4 border-t border-stone-200 pt-3 text-xs text-ink-soft">
-            Payment terms, minimum order, and compliance fields are managed by your sales rep — contact them below to
-            request a change.
+            {d.termsManagedByRep}
           </p>
         </section>
 

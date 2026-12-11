@@ -119,6 +119,8 @@ export function ProductCard({
             imageUrl={imageUrl}
             alt={style.name}
             priority={priority}
+            // Wider than the card: the square crop cuts the sides off a landscape photo.
+            sizes="(min-width: 1280px) 33vw, (min-width: 768px) 44vw, 66vw"
             imagePosition={squareCrop(images.find((img) => img.publicUrl === imageUrl)?.focusY)}
             className={cn("aspect-square w-full transition-transform duration-700 ease-out group-hover:scale-[1.02]", soldOut && "grayscale")}
           />
@@ -127,7 +129,7 @@ export function ProductCard({
               src={secondImage.publicUrl}
               alt=""
               fill
-              sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+              sizes="(min-width: 1280px) 33vw, (min-width: 768px) 44vw, 66vw"
               // A view that fills its frame (a shoe from the front) would lose its top and toe to the crop.
               className={cn("bg-stone-100 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100", secondImage.focusY === undefined ? "object-contain" : "object-cover")}
               style={{ objectPosition: squareCrop(secondImage.focusY) }}

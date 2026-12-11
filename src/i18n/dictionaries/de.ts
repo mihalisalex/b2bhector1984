@@ -179,6 +179,10 @@ const de: Dictionary = {
   },
   sizeRun: "EU {from}–{to}",
   actions: {
+    orderSaveFailed: "Ihre Bestellung konnte nicht gespeichert werden; es wurde nichts berechnet. Bitte versuchen Sie es erneut oder kontaktieren Sie {rep}.",
+    notEnoughStock: "Der Bestand von {name} (Karton mit {pairs} Paar) reicht für diese Bestellung nicht aus. Verringern Sie die Menge oder kontaktieren Sie {rep}.",
+    passwordTooShort: "Das Passwort muss mindestens {min} Zeichen lang sein.",
+    tooManyAttempts: "Zu viele Versuche. Bitte versuchen Sie es in {minutes} Min. erneut.",
     cartSeasonClosed: "{name} ist derzeit nicht bestellbar. Bitte entfernen Sie es aus dem Warenkorb.",
     loginFailed: "Wir konnten kein aktives Konto mit dieser E-Mail und diesem Passwort finden.",
     accountNotActivated: "Dieses Konto ist noch nicht aktiviert. Wenden Sie sich an Ihren Vertreter.",
@@ -320,6 +324,10 @@ const de: Dictionary = {
     shellFooterLine2: "Dies ist eine transaktionale E-Mail zu Ihrem Großhandelskonto.",
   },
   dashboard: {
+    termsManagedByRep: "Um Zahlungsbedingungen, Mindestbestellung oder Firmendaten zu ändern, kontaktieren Sie uns.",
+    accountIntro: "Ihre Kontaktdaten, Ihr Passwort und Ihre Lieferadressen.",
+    edit: "Bearbeiten",
+    includeCountryCode: "Bitte mit Ländervorwahl angeben.",
     upToDays: "bis zu {days} Tage",
     newOrder: "Neue Bestellung",
     title: "Dashboard",
@@ -596,6 +604,7 @@ const de: Dictionary = {
     meterAria: "Mindestbestellung: {count} von {min} Paar. Warenkorb öffnen.",
   },
   checkout: {
+    belowMinimum: "Die Mindestbestellung beträgt {min} Paar. Fügen Sie noch {missing} Paar hinzu, um fortzufahren.",
     termsNote: "Angezeigte Preise: {terms}. Die Zahlungsart wählen Sie an der Kasse.",
     addressNeeded: "Wohin sollen wir Ihre Bestellung senden? Wir fragen nur einmal — die Adresse steht auch auf Ihrer Rechnung.",
     cartEmptyTitle: "Ihr Warenkorb ist leer",
@@ -651,6 +660,7 @@ const de: Dictionary = {
     nextSteps: "Das ist keine Belastung. Wir prüfen die Produktion für genau diese Mengen und senden Ihnen dann die Rechnung mit Endpreis, Liefertermin und Zahlungsdaten — meist innerhalb eines Werktags. Die Anfrage erscheint sofort in Ihrer Bestellhistorie.",
   },
   auth: {
+    activateAccount: "Konto aktivieren",
     portalEyebrow: "Großhandelsportal",
     portalHeadline: "Alles, was Ihr Geschäft zum Einkauf von Hector Footwear braucht, an einem Ort.",
     portalBody:

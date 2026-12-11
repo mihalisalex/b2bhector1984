@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFields } from "@/lib/keepFields";
 import { submitApplication, type FormState } from "@/lib/actions";
 import { Button } from "@/components/ui/Button";
 import { TextField as Field, FormMessage } from "@/components/ui/FormField";
@@ -28,7 +29,7 @@ export function ApplyForm({
       </h1>
       <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-ink-soft">{a.intro}</p>
 
-      <form action={formAction} className="mt-14 flex flex-col gap-14">
+      <form action={formAction} onSubmit={keepFields(formAction)} className="mt-14 flex flex-col gap-14">
         <fieldset className="flex flex-col gap-5">
           <Legend>{a.legendBusiness}</Legend>
           <Field label={a.businessName} name="businessName" required />

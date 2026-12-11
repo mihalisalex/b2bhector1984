@@ -103,6 +103,7 @@ export default async function CategoryLandingPage({ params }: { params: Promise<
                 <StylePlate
                   swatch={style.colorways[0].swatch}
                   imageUrl={getStyleImageUrl(style)}
+                  sizes="(min-width: 1280px) 33vw, (min-width: 768px) 44vw, 66vw"
                   alt={style.name}
                   // First row is the likely LCP element on mobile and desktop alike.
                   priority={i < 4}

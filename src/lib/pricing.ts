@@ -1,3 +1,4 @@
+import { t } from "@/i18n/format";
 import { getBoxType, getTotalBoxes, getTotalPairs } from "@/lib/data/boxTypes";
 import type { BoxTypeId, CreditTerms, Order, Style } from "@/lib/types";
 
@@ -153,9 +154,10 @@ export const MAX_BACKORDER_QTY = 999;
 /** `minimum` defaults to the sitewide `MIN_ORDER_PAIRS` — pass `account?.minOrderPairs` at
  * every real call site so an account with a lower override is actually held to it, rather
  * than silently falling back to 40 for everyone. */
-export function getOrderMinimumError(totalPairs: number, minimum: number = MIN_ORDER_PAIRS): string | undefined {
+/** `template` is the dictionary's `checkout.belowMinimum`, so the buyer reads it in their language. */
+export function getOrderMinimumError(template: string, totalPairs: number, minimum: number = MIN_ORDER_PAIRS): string | undefined {
   if (totalPairs === 0 || totalPairs >= minimum) return undefined;
-  return `Orders require a minimum of ${minimum} pairs total. Add ${minimum - totalPairs} more pairs to check out.`;
+  return t(template, { min: minimum, missing: minimum - totalPairs });
 }
 
 export interface MatrixValidation {

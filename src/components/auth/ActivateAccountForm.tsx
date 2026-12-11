@@ -1,8 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { keepFields } from "@/lib/keepFields";
 import { activateAccount } from "@/lib/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
+import { useI18n } from "@/i18n/I18nProvider";
+import { t } from "@/i18n/format";
 import { Button } from "@/components/ui/Button";
 import { TextField, FormMessage } from "@/components/ui/FormField";
 import type { FormState } from "@/lib/actions";
@@ -16,20 +19,21 @@ const initialState: FormState = {};
  * "activate now" email link on a different browser/device than the one that applied. */
 export function ActivateAccountForm({ applicationId }: { applicationId: string }) {
   const [state, formAction, pending] = useActionState(activateAccount, initialState);
+  const a = useI18n().dict.auth;
 
   return (
-    <form action={formAction} className="mt-4 flex flex-col gap-4 sm:max-w-sm">
+    <form action={formAction} onSubmit={keepFields(formAction)} className="mt-4 flex flex-col gap-4 sm:max-w-sm">
       <input type="hidden" name="applicationId" value={applicationId} />
       <TextField
-        label="Choose a password"
+        label={a.newPassword}
         name="password"
         type="password"
         required
         minLength={MIN_PASSWORD_LENGTH}
-        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        hint={t(a.passwordMinLength, { min: MIN_PASSWORD_LENGTH })}
       />
       <TextField
-        label="Confirm password"
+        label={a.confirmPassword}
         name="confirmPassword"
         type="password"
         required
@@ -39,7 +43,7 @@ export function ActivateAccountForm({ applicationId }: { applicationId: string }
       {state.error && <FormMessage variant="error">{state.error}</FormMessage>}
 
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Activating…" : "Activate My Account"}
+        {pending ? a.saving : a.activateAccount}
       </Button>
     </form>
   );

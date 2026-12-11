@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { keepFields } from "@/lib/keepFields";
 import { resetPassword, type ResetPasswordState } from "@/lib/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import { Button } from "@/components/ui/Button";
@@ -33,7 +34,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <h1 className="font-display text-2xl font-bold uppercase tracking-tight text-ink">{a.chooseNewPassword}</h1>
       <p className="mt-2 text-sm text-ink-soft">{t(a.passwordMinLength, { min: MIN_PASSWORD_LENGTH })}</p>
 
-      <form action={formAction} className="mt-8 flex flex-col gap-4">
+      <form action={formAction} onSubmit={keepFields(formAction)} className="mt-8 flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
         <TextField label={a.newPassword} name="password" type="password" required minLength={MIN_PASSWORD_LENGTH} />
         <TextField

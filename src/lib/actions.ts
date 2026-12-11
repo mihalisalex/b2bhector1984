@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { checkRateLimit, formatRetryAfter, resetRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, resetRateLimit } from "@/lib/rateLimit";
 import { addOrder, DuplicateOrderIdError } from "@/lib/runtimeOrders";
 import { generateOrderId, ORDER_ID_MAX_ATTEMPTS } from "@/lib/orderId";
 import {
@@ -107,7 +107,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   // mistypes their password a few times is never locked out of their own account.
   const limited = await checkRateLimit("login", { limit: 10, windowMs: 15 * 60_000 });
   if (!limited.allowed) {
-    return { error: `Too many sign-in attempts. Try again in ${formatRetryAfter(limited.retryAfterSeconds)}.` };
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
   }
 
   const account = await getAccountByEmail(email);
@@ -129,8 +129,8 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   // earlier mistyped attempts counting against this client.
   await resetRateLimit("login");
 
-  const token = await createSession(account.id);
-  await setSessionCookie(token);
+  const token = await createSession(account.id, account.role);
+  await setSessionCookie(token, account.role);
 
   if (account.role === "admin") redirect("/admin");
   redirect(safeNextPath(String(formData.get("next") ?? "")) ?? "/dashboard");
@@ -169,7 +169,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   // contract above is preserved.
   const limited = await checkRateLimit("password-reset", { limit: 5, windowMs: 15 * 60_000 });
   if (!limited.allowed) {
-    return { error: `Too many reset requests. Try again in ${formatRetryAfter(limited.retryAfterSeconds)}.` };
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
   }
 
   try {
@@ -204,7 +204,7 @@ export async function resetPassword(_prev: ResetPasswordState, formData: FormDat
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+    return { error: t((await messages()).passwordTooShort, { min: MIN_PASSWORD_LENGTH }) };
   }
   const m = await messages();
   if (password !== confirmPassword) return { error: m.passwordsDontMatch };
@@ -240,7 +240,7 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
   // the applications queue. A real wholesale buyer applies once.
   const limited = await checkRateLimit("apply", { limit: 5, windowMs: 60 * 60_000 });
   if (!limited.allowed) {
-    return { error: `Too many applications from this connection. Try again in ${formatRetryAfter(limited.retryAfterSeconds)}.` };
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
   }
 
   const required = [
@@ -350,7 +350,7 @@ export async function activateAccount(_prev: FormState, formData: FormData): Pro
   const password = String(formData.get("password") ?? "");
   const confirmPassword = String(formData.get("confirmPassword") ?? "");
   if (password.length < MIN_PASSWORD_LENGTH) {
-    return { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+    return { error: t((await messages()).passwordTooShort, { min: MIN_PASSWORD_LENGTH }) };
   }
   const m = await messages();
   if (password !== confirmPassword) return { error: m.passwordsDontMatch };
@@ -411,8 +411,8 @@ export async function activateAccount(_prev: FormState, formData: FormData): Pro
   // failing and leaving every onboarded buyer stuck at "approved" in the admin list.
   await updateApplicationStatus(application.id, "active", "approved");
 
-  const token = await createSession(id);
-  await setSessionCookie(token);
+  const token = await createSession(id, "buyer");
+  await setSessionCookie(token, "buyer");
   const store = await cookies();
   store.delete(APPLICATION_COOKIE);
   redirect("/dashboard");
@@ -556,7 +556,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     }
   }
 
-  const minimumError = getOrderMinimumError(totalPairs, account.minOrderPairs);
+  const minimumError = getOrderMinimumError(dict.checkout.belowMinimum, totalPairs, account.minOrderPairs);
   if (minimumError) return { error: minimumError };
 
   // No automatic credit-limit gate here (removed 2026-08-10) — every order already routes
@@ -583,9 +583,9 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     const style = styleById.get(stockResult.failedLine.styleId);
     // Derived from the box-type registry rather than a hard-coded id->label map, which
     // would silently go stale if a box size were ever added or resized.
-    const boxLabel = `${getBoxType(stockResult.failedLine.boxTypeId).totalPairs}-pair`;
+    const boxPairs = getBoxType(stockResult.failedLine.boxTypeId).totalPairs;
     return {
-      error: `Not enough stock for ${style?.name ?? "that style"} (${boxLabel} box) to cover this order. Reduce the quantity or contact ${account.rep.name}.`,
+      error: t(m.notEnoughStock, { name: style?.name ?? "", pairs: boxPairs, rep: account.rep.name }),
     };
   }
 
@@ -646,7 +646,7 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
       await restoreInventoryForLines(decremented);
       console.error(`[checkout] order ${order.id} failed to save; inventory restored:`, err);
       return {
-        error: `Something went wrong saving your order, so nothing was charged or reserved. Please try again, or contact ${account.rep.name} if it keeps happening.`,
+        error: t(m.orderSaveFailed, { rep: account.rep.name }),
       };
     }
   }
@@ -822,7 +822,7 @@ export async function updateAccountPassword(_prev: FormState, formData: FormData
   const m = (await getDictionary(await getLocaleForAccount(account.locale))).actions;
   if (!(await verifyPassword(currentPassword, account.password))) return { error: m.currentPasswordIncorrect };
   if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    return { error: `New password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+    return { error: t(m.passwordTooShort, { min: MIN_PASSWORD_LENGTH }) };
   }
   if (newPassword !== confirmPassword) return { error: m.newPasswordMismatch };
 
@@ -830,7 +830,7 @@ export async function updateAccountPassword(_prev: FormState, formData: FormData
   // Revoke other sessions, then re-issue one for this device so the user isn't signed out
   // of the tab they just changed their password in.
   await destroyAllSessionsForAccount(account.id);
-  await setSessionCookie(await createSession(account.id));
+  await setSessionCookie(await createSession(account.id, account.role), account.role);
   revalidatePath("/dashboard/account");
   return { success: m.passwordUpdated };
 }

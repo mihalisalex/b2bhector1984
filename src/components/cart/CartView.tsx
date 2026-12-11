@@ -90,7 +90,7 @@ export function CartView({
     () => sellableLines.reduce((sum, l) => sum + l.qty * getBoxType(l.boxTypeId).totalPairs, 0),
     [sellableLines],
   );
-  const minimumError = getOrderMinimumError(grandTotalPairs, minOrderPairs);
+  const minimumError = getOrderMinimumError(c.belowMinimum, grandTotalPairs, minOrderPairs);
   // Belt-and-suspenders alongside the disabled "+" button: also gate the actual checkout
   // hand-off, so a line that's over its real ceiling for any reason (a stale cart from
   // before this fix, stock dropping after the line was added) can't slip through. A line
@@ -187,6 +187,7 @@ export function CartView({
                 <StylePlate
                   swatch={style.colorways[0].swatch}
                   imageUrl={getStyleImageUrl(style)}
+                  sizes="120px"
                   alt={style.name}
                   className="h-16 w-20 shrink-0"
                 />

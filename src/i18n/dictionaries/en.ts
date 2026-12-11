@@ -193,6 +193,10 @@ const en = {
    * A Greek buyer failing a login now fails it in Greek.
    */
   actions: {
+    orderSaveFailed: "Your order couldn't be saved, and nothing was sent or charged. Please try again, or contact {rep} if it keeps happening.",
+    notEnoughStock: "There isn't enough stock of {name} (box of {pairs}) for this order. Lower the quantity or contact {rep}.",
+    passwordTooShort: "The password needs at least {min} characters.",
+    tooManyAttempts: "Too many attempts. Try again in {minutes} min.",
     cartSeasonClosed: "{name} is closed for orders this season. Please remove it from your cart.",
     loginFailed: "We couldn't find an active account with that email and password.",
     accountNotActivated: "This account has not been activated yet. Contact your sales rep.",
@@ -358,6 +362,10 @@ const en = {
   },
   /** The signed-in buyer's own area: dashboard, account settings, order history. */
   dashboard: {
+    termsManagedByRep: "To change your payment terms, minimum order or business details, contact us.",
+    accountIntro: "Your contact details, password and delivery addresses.",
+    edit: "Edit",
+    includeCountryCode: "Include the country code.",
     upToDays: "up to {days} days",
     newOrder: "New order",
     title: "Dashboard",
@@ -641,6 +649,7 @@ const en = {
     meterAria: "Order minimum: {count} of {min} pairs. Open cart.",
   },
   checkout: {
+    belowMinimum: "Orders start at {min} pairs. Add {missing} more to continue.",
     termsNote: "Prices shown: {terms}. You choose how to pay at checkout.",
     addressNeeded: "Where should we send your order? We only ask once — it also goes on your invoice.",
     cartEmptyTitle: "Your cart is empty",
@@ -696,6 +705,7 @@ const en = {
     nextSteps: "This isn’t a charge. We check production for these exact quantities, then send you the invoice with the final price, delivery date and payment details — usually within one business day. The request appears in your order history straight away.",
   },
   auth: {
+    activateAccount: "Activate my account",
     // Login
     portalEyebrow: "Wholesale Portal",
     portalHeadline: "Everything your store needs to buy Hector Footwear, in one place.",

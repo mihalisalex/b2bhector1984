@@ -146,6 +146,7 @@ export function CartDrawer() {
                           <StylePlate
                             swatch={style.colorways[0].swatch}
                             imageUrl={getStyleImageUrl(style)}
+                            sizes="120px"
                             alt={style.name}
                             className="h-16 w-14 shrink-0"
                           />

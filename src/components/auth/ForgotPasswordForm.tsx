@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import { keepFields } from "@/lib/keepFields";
 import { requestPasswordReset, type FormState } from "@/lib/actions";
 import { Button } from "@/components/ui/Button";
 import { TextField, FormMessage } from "@/components/ui/FormField";
@@ -25,7 +26,7 @@ export function ForgotPasswordForm() {
           <FormMessage variant="success">{state.success}</FormMessage>
         </div>
       ) : (
-        <form action={formAction} className="mt-8 flex flex-col gap-4">
+        <form action={formAction} onSubmit={keepFields(formAction)} className="mt-8 flex flex-col gap-4">
           <TextField label={a.email} name="email" type="email" required />
 
           {state.error && <FormMessage variant="error">{state.error}</FormMessage>}

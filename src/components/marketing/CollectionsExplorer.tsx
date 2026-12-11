@@ -231,6 +231,7 @@ export function CollectionsExplorer({
               <StylePlate
                 swatch={style.colorways[0].swatch}
                 imageUrl={getStyleImageUrl(style)}
+                sizes="(min-width: 1280px) 33vw, (min-width: 768px) 44vw, 66vw"
                 alt={style.name}
                 // The first row is this page's Largest Contentful Paint element, and
                 // /collections is the main public landing page for the wholesale search

@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { useActionState } from "react";
+import { keepFields } from "@/lib/keepFields";
 import { updateAccountProfile, type FormState } from "@/lib/actions";
 import { Button } from "@/components/ui/Button";
 import type { Account } from "@/lib/types";
@@ -19,7 +20,7 @@ export function ProfileForm({ account, whatsappEnabled }: { account: Account; wh
   const [state, formAction, pending] = useActionState(updateAccountProfile, initialState);
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form action={formAction} onSubmit={keepFields(formAction)} className="flex flex-col gap-4">
       <Field label={d.businessName} name="businessName" defaultValue={account.businessName} required />
       <Field label={d.contactName} name="contactName" defaultValue={account.contactName} required />
       <Field label={d.email} name="email" type="email" defaultValue={account.email} required />
@@ -31,7 +32,7 @@ export function ProfileForm({ account, whatsappEnabled }: { account: Account; wh
         placeholder="+30 691 234 5678"
       />
       <p className="-mt-2.5 text-xs text-ink-soft">
-        Include the country code.{" "}
+        {d.includeCountryCode}{" "}
         {whatsappEnabled
           ? d.whatsappHelp
           : d.phoneHelp}

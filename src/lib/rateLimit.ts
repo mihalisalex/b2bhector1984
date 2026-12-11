@@ -114,9 +114,3 @@ export async function resetRateLimit(action: string): Promise<void> {
   if (ip) windows.delete(`${action}:${ip}`);
 }
 
-/** Human-facing wait text, e.g. "30 seconds" / "3 minutes". */
-export function formatRetryAfter(seconds: number): string {
-  if (seconds < 60) return `${seconds} second${seconds === 1 ? "" : "s"}`;
-  const minutes = Math.ceil(seconds / 60);
-  return `${minutes} minute${minutes === 1 ? "" : "s"}`;
-}

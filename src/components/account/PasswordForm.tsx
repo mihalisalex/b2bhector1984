@@ -1,7 +1,9 @@
 "use client";
 
+import { t } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useActionState, useRef } from "react";
+import { keepFields } from "@/lib/keepFields";
 import { updateAccountPassword, type FormState } from "@/lib/actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import { Button } from "@/components/ui/Button";
@@ -9,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 const initialState: FormState = {};
 
 export function PasswordForm() {
-  const d = useI18n().dict.dashboard;
+  const { dashboard: d, auth } = useI18n().dict;
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, pending] = useActionState(async (prev: FormState, formData: FormData) => {
     const result = await updateAccountPassword(prev, formData);
@@ -18,7 +20,7 @@ export function PasswordForm() {
   }, initialState);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+    <form ref={formRef} action={formAction} onSubmit={keepFields(formAction)} className="flex flex-col gap-4">
       <Field label={d.currentPassword} name="currentPassword" required autoComplete="current-password" />
       <Field
         label={d.newPassword}
@@ -26,7 +28,7 @@ export function PasswordForm() {
         required
         minLength={MIN_PASSWORD_LENGTH}
         autoComplete="new-password"
-        hint={`Must be at least ${MIN_PASSWORD_LENGTH} characters.`}
+        hint={t(auth.passwordMinLength, { min: MIN_PASSWORD_LENGTH })}
       />
       <Field
         label={d.confirmNewPassword}
