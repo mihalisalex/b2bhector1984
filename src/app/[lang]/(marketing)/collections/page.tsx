@@ -3,6 +3,7 @@ import { getSeasonSettings, toSeasonOptions } from "@/lib/data/seasonSettings";
 import type { Category, Season } from "@/lib/types";
 import { LinkButton } from "@/components/ui/Button";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { withoutPrices } from "@/lib/withoutPrices";
 import { CollectionsExplorer } from "@/components/marketing/CollectionsExplorer";
 import { pageMetadata } from "@/lib/seo";
 import { buildCollectionSchema } from "@/lib/seoJsonLd";
@@ -110,7 +111,7 @@ export default async function CollectionsPage({
       </div>
 
       <CollectionsExplorer
-        styles={styles}
+        styles={styles.map(withoutPrices)}
         seasonOptions={seasonOptions}
         categoryLabel={CATEGORY_LABEL}
         locale={locale}

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useI18n } from "@/i18n/I18nProvider";
+import { withLocale } from "@/i18n/paths";
 import { Button } from "@/components/ui/Button";
 
 /**
@@ -22,28 +24,31 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { dict, locale } = useI18n();
+  const e = dict.errorPage;
+
   useEffect(() => {
     console.error("[route error]", error);
   }, [error]);
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center bg-stone-50 px-6 text-center">
-      <span className="font-mono-tab text-xs uppercase tracking-[0.2em] text-ink-soft">Something went wrong</span>
+      <span className="font-mono-tab text-xs uppercase tracking-[0.2em] text-ink-soft">{e.title}</span>
       <h1 className="font-display mt-3 text-3xl font-bold uppercase tracking-tight text-ink">
-        We couldn&rsquo;t load this page.
+        {e.heading}
       </h1>
       <p className="mt-2 max-w-sm text-sm text-ink-soft">
-        This is usually temporary. Try again — if it keeps happening, your sales rep can help.
+        {e.body}
       </p>
       <div className="mt-6 flex gap-3">
-        <Button onClick={reset}>Try again</Button>
-        <Link href="/catalogue" className="flex items-center text-sm font-medium text-signal hover:underline">
-          Go to Catalogue
+        <Button onClick={reset}>{e.retry}</Button>
+        <Link href={withLocale(locale, "/catalogue")} className="flex items-center text-sm font-medium text-signal hover:underline">
+          {dict.nav.catalogue}
         </Link>
       </div>
       {error.digest && (
         <p className="font-mono-tab mt-8 text-[11px] uppercase tracking-wide text-ink-soft">
-          Reference {error.digest}
+          {error.digest}
         </p>
       )}
     </div>

@@ -4,6 +4,7 @@ import { getAccountById } from "@/lib/data/accounts";
 import { getOrdersForAccount } from "@/lib/runtimeOrders";
 import { listQuotes } from "@/lib/data/quotes";
 import { getAdminNotes, getViewsForAccount, listCartLines, priceCart } from "@/lib/data/customerActivity";
+import { listSelections, selectionUrl } from "@/lib/data/selections";
 import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { formatEUR, MIN_ORDER_PAIRS, summarizeOrder } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
@@ -11,7 +12,8 @@ import { ORDER_STATUS_EL, TERMS_EL } from "@/lib/orderLabels";
 import { buyerWhatsAppLink } from "@/lib/buyerWhatsApp";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CustomerNotes } from "@/components/admin/CustomerNotes";
-import { BUTTON, Empty, Panel, QuoteBadge, ShoeThumb, timeAgo, WhatsAppLink } from "@/components/admin/crm";
+import { CopyLinkButton, DeleteSelectionButton } from "@/components/admin/SelectionForms";
+import { BUTTON, BUTTON_LIGHT, Empty, Panel, QuoteBadge, ShoeThumb, timeAgo, WhatsAppLink } from "@/components/admin/crm";
 
 export const metadata = { title: "Πελάτης", robots: { index: false, follow: false } };
 
@@ -24,9 +26,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const account = await getAccountById(id);
   if (!account || account.role !== "buyer") notFound();
 
-  const [orders, quotes, notes, views, cartLines, styles] = await Promise.all([
+  const [orders, quotes, selections, notes, views, cartLines, styles] = await Promise.all([
     getOrdersForAccount(id),
     listQuotes({ accountId: id }),
+    listSelections(id),
     getAdminNotes(id),
     getViewsForAccount(id),
     listCartLines(id),
@@ -68,6 +71,27 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <div className="mt-6 grid gap-6">
         <Panel title="Σημειώσεις" hint="Τις βλέπεις μόνο εσύ.">
           <CustomerNotes accountId={id} notes={notes} />
+        </Panel>
+
+        <Panel title="Επιλογή παπουτσιών" hint="Διάλεξε παπούτσια για τον πελάτη και στείλε του τον σύνδεσμο. Χωρίς σύνδεση βλέπει τα παπούτσια και το μήνυμά σου. Οι τιμές του φαίνονται μόνο όταν συνδεθεί.">
+          {selections.map((s) => {
+            const url = selectionUrl(s.id, account);
+            return (
+              <div key={s.id} className={ROW}>
+                <p>
+                  <a href={url} target="_blank" rel="noopener noreferrer" className={NAME}>{s.styleIds.length === 1 ? "1 παπούτσι" : `${s.styleIds.length} παπούτσια`}</a> · {formatDate(s.createdAt, "el")} ·{" "}
+                  {s.lastOpenedAt ? `το άνοιξε ${timeAgo(s.lastOpenedAt)}` : "δεν το άνοιξε ακόμα"}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <WhatsAppLink href={buyerWhatsAppLink(account, "selection", url)}>Στείλε με WhatsApp</WhatsAppLink>
+                  <CopyLinkButton url={url} />
+                  <Link href={`/admin/accounts/${id}/selection?edit=${s.id}`} className="underline underline-offset-4 hover:text-ink">Αλλαγή</Link>
+                  <DeleteSelectionButton accountId={id} selectionId={s.id} />
+                </div>
+              </div>
+            );
+          })}
+          <Link href={`/admin/accounts/${id}/selection`} className={`${BUTTON_LIGHT} ${selections.length > 0 ? "mt-4" : ""}`}>Νέα επιλογή</Link>
         </Panel>
 
         <Panel title="Στο καλάθι του τώρα">

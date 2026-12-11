@@ -134,8 +134,9 @@ export function QuickAdd({
       {/* EXPERIMENTAL, 2026-08-10 — see Button.tsx's `base` comment for the
           revert path. The stepper's `overflow-hidden` is what caps its square inner buttons
           into a pill shape, rather than rounding each one individually. */}
-      <div className="flex items-center gap-2">
-        <div className="flex items-center overflow-hidden border border-stone-300">
+      {/* On a phone two cards share the width, so the button goes under the stepper. */}
+      <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <div className="flex items-center justify-between overflow-hidden border border-stone-300">
           <button
             type="button"
             onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -162,7 +163,7 @@ export function QuickAdd({
           type="button"
           onClick={add}
           disabled={remaining <= 0 && !allowBackorder}
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 bg-ink px-2 py-2 leading-none text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:bg-cinder-300"
+          className="flex min-h-9 min-w-0 flex-col items-center justify-center gap-0.5 bg-ink px-2 py-2.5 sm:flex-1 leading-none text-white transition-colors hover:bg-ink/85 disabled:cursor-not-allowed disabled:bg-cinder-300"
         >
           <span className="text-xs font-semibold uppercase tracking-wide tabular-nums">
             {justAdded ? c.quickAdded : t(c.addBoxShort, { total: eur(unitPrice * box.totalPairs * qty) })}

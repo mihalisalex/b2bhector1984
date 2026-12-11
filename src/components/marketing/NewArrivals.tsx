@@ -1,3 +1,4 @@
+import { withoutPrices } from "@/lib/withoutPrices";
 import { ProductCard } from "@/components/product/ProductCard";
 import Link from "next/link";
 import { withLocale } from "@/i18n/paths";
@@ -58,7 +59,7 @@ export function NewArrivals({
           {styles.map((style) => (
             <ProductCard
               key={style.id}
-              style={style}
+              style={showPricing ? style : withoutPrices(style)}
               showPricing={showPricing}
               priceMultiplier={priceMultiplier}
               images={imagesByStyle[style.id] ?? []}

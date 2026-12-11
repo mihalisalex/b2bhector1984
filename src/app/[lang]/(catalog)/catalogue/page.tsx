@@ -19,6 +19,8 @@ import { SaleBanner } from "@/components/catalog/SaleBanner";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductListRow } from "@/components/product/ProductListRow";
 import { commerceMetadata } from "@/lib/seo";
+import { withoutPrices } from "@/lib/withoutPrices";
+import { whatsappHref } from "@/lib/contact";
 import { getDictionary } from "@/i18n/getDictionary";
 import type { Locale } from "@/i18n/config";
 import type { Metadata } from "next";
@@ -88,7 +90,8 @@ export default async function CatalogPage({
   // Public so it can be indexed; priced only for approved accounts. Same single flag as
   // the product page — see the note there.
   const showPricing = account !== null;
-  const results = sortStyles(filtered, sort, orderLineRows ? pairsSoldByStyle(orderLineRows) : undefined);
+  const sorted = sortStyles(filtered, sort, orderLineRows ? pairsSoldByStyle(orderLineRows) : undefined);
+  const results = showPricing ? sorted : sorted.map(withoutPrices);
   // Only for what's actually rendered this request — cheaper than batching the whole catalogue.
   // Winter first: that's the order a buyer reads them in, and it's fixed so it doesn't jump.
   // A style sold in both seasons belongs to both, same as `filterStyles`.
@@ -109,14 +112,24 @@ export default async function CatalogPage({
       {/* A title and the one thing true of every style; the longer keyword copy sits at the
           foot of the page, where it serves search engines without standing between a buyer
           and the shoes. */}
-      <header className="px-6 pb-12 pt-16 lg:px-10 lg:pt-24">
-        <h1 className="font-display text-5xl leading-[1.05] text-ink lg:text-7xl">{dict.seo.catalogueHeading}</h1>
+      <header className="px-6 pb-6 pt-8 lg:px-10 lg:pt-10">
+        <h1 className="font-display text-4xl leading-[1.05] text-ink lg:text-5xl">{dict.seo.catalogueHeading}</h1>
         {/* Which season this is, not a delivery date: summer is delivered whenever the buyer
             wants it (owner, 2026-11-05), so one date for the whole list would be wrong. */}
         {(seasonNote || !showPricing) && (
-          <p className="mt-6 text-sm text-ink-soft">
+          <p className="mt-3 text-sm text-ink-soft">
             {[seasonNote, !showPricing && dict.catalog.tradePricingOnApproval].filter(Boolean).join(" · ")}
           </p>
+        )}
+        {!showPricing && (
+          <a
+            href={whatsappHref(dict.contact.whatsappCatalogueMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block text-sm text-ink underline decoration-ink/30 underline-offset-[6px] transition-colors duration-300 hover:decoration-ink"
+          >
+            {dict.contact.whatsappCatalogue}
+          </a>
         )}
         {/* With a season closed there is nothing to choose between. */}
         {seasons.length > 1 && (
@@ -202,10 +215,10 @@ export default async function CatalogPage({
         // plain grid instead. On a phone, an odd chapter opens with one full-width photo.
         <div>
           {(isBrowsing ? groupByCategory(results) : [{ category: undefined, styles: results }]).map((group, g) => (
-            <section key={group.category ?? "results"} className="pt-14 lg:pt-20">
-              <div className="mb-8 flex items-baseline justify-between gap-4 px-6 lg:px-10">
+            <section key={group.category ?? "results"} className={g === 0 ? "pt-7 lg:pt-8" : "pt-14 lg:pt-20"}>
+              <div className="mb-5 flex items-baseline justify-between gap-4 px-6 lg:px-10">
                 {group.category ? (
-                  <h2 className="font-display text-3xl leading-tight text-ink lg:text-5xl">{categoryLabel(dict, group.category)}</h2>
+                  <h2 className="font-display text-3xl leading-tight text-ink lg:text-4xl">{categoryLabel(dict, group.category)}</h2>
                 ) : (
                   <span />
                 )}

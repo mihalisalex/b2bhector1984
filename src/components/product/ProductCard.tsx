@@ -33,6 +33,16 @@ import { styleTitle } from "@/lib/modelColours";
  * swap which photo is shown, same as pressing a colour on the product page, so this needs
  * its own local `activeColorwayId` state.
  */
+/**
+ * Photos are 3:4 and the card shows a square of them; this picks which square, so the shoe is
+ * in the middle of it. `focusY` is the shoe's centre as a % of the photo's height.
+ */
+function squareCrop(focusY: number | undefined): string | undefined {
+  if (focusY === undefined) return undefined;
+  const top = (focusY / 100) * (4 / 3) - 0.5;
+  return `50% ${Math.round(Math.min(1, Math.max(0, top * 3)) * 100)}%`;
+}
+
 export function ProductCard({
   style,
   totalOnHand,
@@ -100,15 +110,17 @@ export function ProductCard({
     <div className="group flex flex-col">
       <div className="relative overflow-hidden bg-transparent">
         <Link href={`/product/${style.slug}`} tabIndex={-1} aria-hidden className="block">
-          {/* 4:5 (2026-11-05, owner): the shoe with room around it reads as a photograph, where
-              the denser 4:3 crop read as a row of thumbnails. */}
+          {/* Square: the shoe is as wide as ever, but the photos' empty top third is cropped
+              away (more than half of the old 4:5 frame was bare background), so a whole shoe
+              and its price fit on a laptop's first screen. */}
           <StylePlate
             key={imageUrl}
             swatch={activeColorway.swatch}
             imageUrl={imageUrl}
             alt={style.name}
             priority={priority}
-            className={cn("aspect-[4/5] w-full transition-transform duration-700 ease-out group-hover:scale-[1.02]", soldOut && "grayscale")}
+            imagePosition={squareCrop(images.find((img) => img.publicUrl === imageUrl)?.focusY)}
+            className={cn("aspect-square w-full transition-transform duration-700 ease-out group-hover:scale-[1.02]", soldOut && "grayscale")}
           />
           {secondImage && (
             <Image
@@ -116,7 +128,9 @@ export function ProductCard({
               alt=""
               fill
               sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-              className="bg-stone-100 object-contain opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100"
+              // A view that fills its frame (a shoe from the front) would lose its top and toe to the crop.
+              className={cn("bg-stone-100 opacity-0 transition-opacity duration-500 ease-out group-hover:opacity-100", secondImage.focusY === undefined ? "object-contain" : "object-cover")}
+              style={{ objectPosition: squareCrop(secondImage.focusY) }}
             />
           )}
         </Link>
@@ -187,7 +201,7 @@ export function ProductCard({
               <dt className="text-[11px] text-ink-soft">{t(dictCatalog.boxOfLabel, { pairs: box.totalPairs })}</dt>
               <dd className="text-base font-semibold text-ink">
                 {eur(unitPrice * box.totalPairs)}
-                <VatSuffix vatRate={style.vatRate} className="text-[11px] font-normal text-ink-soft" />
+                <VatSuffix vatRate={style.vatRate} className="inline-block text-[11px] font-normal text-ink-soft" />
               </dd>
             </div>
             {markup > 0 && (

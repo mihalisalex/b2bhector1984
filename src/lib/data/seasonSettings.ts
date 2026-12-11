@@ -119,7 +119,7 @@ export async function createSeasonTeaserUploadTarget(
 
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
 export async function finalizeSeasonTeaserUpload(season: Season, uploadedPath: string): Promise<void> {
-  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: `hector-footwear-${season}-collection`, maxWidth: 2000 });
+  const { path } = await optimizeUploadedImage(BUCKET, uploadedPath, { name: `hector-footwear-${season}-collection`, maxWidth: 2000 });
   const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error } = await supabaseAdmin
     .from("season_settings")

@@ -14,6 +14,7 @@ export function StylePlate({
   className,
   dense = false,
   priority = false,
+  imagePosition,
 }: {
   swatch: [string, string?];
   styleNumber?: string;
@@ -24,6 +25,8 @@ export function StylePlate({
   dense?: boolean;
   /** Set for an above-the-fold instance (e.g. a hero/teaser card) so next/image skips lazy-loading it. */
   priority?: boolean;
+  /** CSS object-position, when the frame crops the photo and the subject is off-centre. */
+  imagePosition?: string;
 }) {
   if (imageUrl) {
     return (
@@ -34,6 +37,7 @@ export function StylePlate({
           fill
           sizes="(min-width: 1024px) 440px, 100vw"
           className="object-cover"
+          style={imagePosition ? { objectPosition: imagePosition } : undefined}
           priority={priority}
         />
         {styleNumber && (

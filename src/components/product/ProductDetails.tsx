@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
-import { CATEGORY_LABEL, GENDER_LABEL } from "@/lib/data/styleLabels";
+import { categoryLabel, genderLabel } from "@/lib/data/styleLabels";
 import { formatEUR, MIN_ORDER_PAIRS } from "@/lib/pricing";
 import { formatWeight } from "@/lib/format";
 import { SizeChart } from "@/components/product/SizeChart";
@@ -87,7 +87,7 @@ export function ProductDetails({
         <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           <Spec label={p.styleNumber} value={style.styleNumber} />
           <Spec label={p.brand} value={style.brandName || "Hector Footwear"} />
-          <Spec label={p.category} value={`${CATEGORY_LABEL[style.category]} · ${GENDER_LABEL[style.gender]}`} />
+          <Spec label={p.category} value={`${categoryLabel(dict, style.category)} · ${genderLabel(dict, style.gender)}`} />
           <Spec label={p.materials} value={copy.materials.join(", ")} />
           {/* Hidden rather than printed as "0" when a style has no weight on file. */}
           {style.weightG ? <Spec label={p.weight} value={t(p.weightValue, { weight: formatWeight(style.weightG, locale) })} /> : null}
@@ -113,7 +113,7 @@ export function ProductDetails({
         <p className="mb-3 text-sm text-ink-soft">
           {dict.box.fixed} {dict.box.noSinglePairs}
         </p>
-        <SizeChart style={style} />
+        <SizeChart style={style} dict={dict} />
       </Section>
 
       <Section title={p.orderingShippingReturns}>

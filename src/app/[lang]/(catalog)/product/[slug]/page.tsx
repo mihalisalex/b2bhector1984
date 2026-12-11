@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CATEGORY_LABEL, getRelatedStyles, getStorefrontStyles, getStyleBySlug, getStyleImageUrl } from "@/lib/data/styles";
 import { styleTitle, modelSiblings } from "@/lib/modelColours";
 import { ModelColours } from "@/components/product/ModelColours";
+import { withoutPrices } from "@/lib/withoutPrices";
 import { whatsappHref } from "@/lib/contact";
 import { getInventoryForStyle, getInventoryForStyles, totalOnHandForStyle } from "@/lib/data/inventory";
 import { getImagesForStyle, listImagesForStyles } from "@/lib/data/styleImages";
@@ -200,7 +201,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
             <div className="lg:min-w-0">
               {/* Name, what it is, a sentence. The style number lives in the specifications:
                   it was on this screen three times, next to two "made to order" badges. */}
-              <h1 className="font-display mt-8 text-4xl leading-[1.08] text-ink sm:text-5xl lg:mt-0">{styleTitle(style)}</h1>
+              <h1 data-product-name={styleTitle(style)} className="font-display mt-8 text-4xl leading-[1.08] text-ink sm:text-5xl lg:mt-0">{styleTitle(style)}</h1>
               <p className="mt-2 text-sm text-ink-soft">{categoryLabel(dict, style.category)}</p>
               {/* localizeStyle, not style.tagline — the Greek copy is in tagline_el. */}
               <p className="mt-6 text-[15px] leading-relaxed text-ink-soft">{localizeStyle(style, locale).tagline}</p>
@@ -227,7 +228,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
                   />
                 ) : (
                   <PublicPurchasePanel
-                    style={style}
+                    style={withoutPrices(style)}
                     inventory={inventory}
                     applyHref={withLocale(locale, "/apply")}
                     loginHref={withLocale(locale, `/login?next=${encodeURIComponent(`/product/${style.slug}`)}`)}
@@ -260,13 +261,13 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
       {related.length > 0 && (
         <div className="mt-14 border-t border-stone-300 pt-8">
           <h2 className="font-display mb-4 text-lg font-bold uppercase tracking-tight text-ink">
-            You May Also Like
+            {dict.catalog.youMayAlsoLike}
           </h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {related.map((r) => (
               <ProductCard
                 key={r.id}
-                style={r}
+                style={showPricing ? r : withoutPrices(r)}
                 totalOnHand={totalOnHandForStyle(r.id, relatedInventory)}
                 priceMultiplier={priceMultiplier}
                 showPricing={showPricing}
@@ -278,7 +279,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
       )}
 
       {/* Articles link into the catalogue; until this block nothing linked back out. Same
-          heading treatment as "You May Also Like" above so the two read as one band. See
+          heading treatment as the related styles above so the two read as one band. See
           getGuidesForStyle for how the three are chosen. */}
       {guides.length > 0 && (
         <div className="mt-14 border-t border-stone-300 pt-8">

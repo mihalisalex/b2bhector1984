@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/i18n/I18nProvider";
 import { whatsappHref } from "@/lib/contact";
+import { t } from "@/i18n/format";
 import { cn } from "@/lib/cn";
 
 /**
@@ -15,8 +16,18 @@ export function WhatsAppButton() {
   const pathname = usePathname();
   const onProductPage = /\/product\//.test(pathname ?? "");
 
+  // On a product page the message names the shoe. Read from the page at the moment of the click:
+  // this button lives in the root layout, above anything that knows which product is open.
+  function nameTheShoe(event: React.MouseEvent<HTMLAnchorElement>) {
+    const name = document.querySelector<HTMLElement>("[data-product-name]")?.dataset.productName;
+    if (!name) return;
+    event.preventDefault();
+    window.open(whatsappHref(t(dict.contact.whatsappProductMessage, { name })), "_blank", "noopener,noreferrer");
+  }
+
   return (
     <a
+      onClick={nameTheShoe}
       href={whatsappHref(dict.contact.whatsappMessage)}
       target="_blank"
       rel="noopener noreferrer"

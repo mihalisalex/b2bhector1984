@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ColorwayPicker } from "@/components/product/ColorwayPicker";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { whatsappHref } from "@/lib/contact";
 import { t } from "@/i18n/format";
 import { LinkButton } from "@/components/ui/Button";
 import type { Style } from "@/lib/types";
@@ -57,6 +58,14 @@ export function PublicPurchasePanel({
           >
             {c.publicPanelSignIn}
           </Link>
+          <a
+            href={whatsappHref(dict.contact.whatsappCatalogueMessage)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm text-ink underline decoration-ink/30 underline-offset-[6px] transition-colors duration-300 hover:decoration-ink"
+          >
+            {dict.contact.whatsappCatalogue}
+          </a>
         </div>
       </div>
     </div>

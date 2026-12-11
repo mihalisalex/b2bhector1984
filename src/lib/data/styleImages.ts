@@ -21,6 +21,8 @@ export interface StyleImage {
   /** Which colorway this photo actually shows — unset means it's a generic/style-level
    * photo shown regardless of the buyer's colorway selection. */
   colorwayId?: string;
+  /** Vertical centre of the shoe, % of the photo's height. Unset = show the photo centred. */
+  focusY?: number;
 }
 
 interface StyleImageRow {
@@ -32,6 +34,7 @@ interface StyleImageRow {
   is_primary: boolean;
   sort_order: number;
   colorway_id: string | null;
+  focus_y?: number | null;
 }
 
 function mapImage(row: StyleImageRow): StyleImage {
@@ -47,6 +50,7 @@ function mapImage(row: StyleImageRow): StyleImage {
     // colorways are stored as "${styleId}-${localId}" (see dbIds.ts); the app layer
     // (Colorway.id, the ColorwaySelectionProvider's colorwayId) uses the short local id.
     colorwayId: row.colorway_id ? fromDbId(row.style_id, row.colorway_id) : undefined,
+    focusY: row.focus_y ?? undefined,
   };
 }
 
@@ -121,11 +125,12 @@ export async function finalizeStyleImageUpload(styleId: string, uploadedPath: st
     .limit(1);
   const style = styleRow?.[0] as { name: string; style_number: string } | undefined;
   // 1600px covers the product page's largest photo on a retina screen.
-  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: style?.name ?? "hector-footwear-leather-shoes", maxWidth: 1600 });
+  const { path, focusY } = await optimizeUploadedImage(BUCKET, uploadedPath, { name: style?.name ?? "hector-footwear-leather-shoes", maxWidth: 1600 });
 
   const { error } = await supabaseAdmin.from("style_images").insert({
     style_id: styleId,
     storage_path: path,
+    focus_y: focusY,
     alt_text: style ? defaultAltText(style.name, style.style_number) : "",
     sort_order: existing.length,
     is_primary: existing.length === 0,

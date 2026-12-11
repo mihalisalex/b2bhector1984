@@ -5,7 +5,10 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { searchStylesAction, type SearchResult } from "@/lib/searchActions";
-import { useFormat } from "@/i18n/I18nProvider";
+import { useFormat, useI18n } from "@/i18n/I18nProvider";
+import { categoryLabel } from "@/lib/data/styleLabels";
+import { t } from "@/i18n/format";
+import type { Style } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { IconButton } from "@/components/ui/IconButton";
@@ -13,12 +16,7 @@ import { IconButton } from "@/components/ui/IconButton";
 const RECENT_KEY = "hector_recent_searches";
 const MAX_RECENT = 6;
 
-const POPULAR_CATEGORIES = [
-  { value: "loafers", label: "Loafers" },
-  { value: "boots", label: "Boots" },
-  { value: "sneakers", label: "Sneakers" },
-  { value: "formal", label: "Formal" },
-];
+const POPULAR_CATEGORIES: Style["category"][] = ["loafers", "sneakers", "formal", "sandals"];
 
 function readRecent(): string[] {
   try {
@@ -42,6 +40,8 @@ function pushRecent(query: string) {
  * drop into ShopHeader (a server component) without lifting any state up. */
 export function SearchOverlay() {
   const { eur } = useFormat();
+  const { dict } = useI18n();
+  const s = dict.search;
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,14 +70,14 @@ export function SearchOverlay() {
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of a browser-only API (localStorage) when the overlay opens
     setRecent(readRecent());
-    const t = setTimeout(() => inputRef.current?.focus(), 30);
+    const focusTimer = setTimeout(() => inputRef.current?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
-      clearTimeout(t);
+      clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
@@ -145,7 +145,7 @@ export function SearchOverlay() {
 
   return (
     <>
-      <IconButton onClick={() => setOpen(true)} aria-label="Search products">
+      <IconButton onClick={() => setOpen(true)} aria-label={s.label}>
         <SearchIcon />
       </IconButton>
 
@@ -171,7 +171,7 @@ export function SearchOverlay() {
               ref={dialogRef}
               role="dialog"
               aria-modal="true"
-              aria-label="Search"
+              aria-label={s.label}
               onClick={(e) => e.stopPropagation()}
               className={cn(
                 "mx-auto mt-0 flex max-h-screen w-full max-w-2xl flex-col bg-stone-50 shadow-[0_20px_60px_rgba(0,0,0,0.25)] transition-transform duration-200 sm:mt-20 sm:max-h-[80vh]",
@@ -186,15 +186,15 @@ export function SearchOverlay() {
                   value={query}
                   onChange={(e) => runSearch(e.target.value)}
                   onKeyDown={onKeyDown}
-                  placeholder="Search by style name, SKU, or category"
-                  aria-label="Search products"
+                  placeholder={s.placeholder}
+                  aria-label={s.label}
                   aria-activedescendant={activeIndex >= 0 ? `search-result-${activeIndex}` : undefined}
                   role="combobox"
                   aria-expanded={results.length > 0}
                   aria-controls="search-results-list"
                   className="w-full bg-transparent px-1 py-1.5 text-base text-ink outline-none placeholder:text-ink-soft"
                 />
-                <IconButton size="sm" onClick={() => setOpen(false)} aria-label="Close search">
+                <IconButton size="sm" onClick={() => setOpen(false)} aria-label={s.close}>
                   ✕
                 </IconButton>
               </div>
@@ -204,7 +204,7 @@ export function SearchOverlay() {
                   <div className="space-y-5">
                     {recent.length > 0 && (
                       <div>
-                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Recent searches</p>
+                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{s.recent}</p>
                         <div className="flex flex-wrap gap-2">
                           {recent.map((r) => (
                             <button
@@ -220,19 +220,19 @@ export function SearchOverlay() {
                       </div>
                     )}
                     <div>
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Popular categories</p>
+                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{s.popular}</p>
                       <div className="flex flex-wrap gap-2">
-                        {POPULAR_CATEGORIES.map((c) => (
+                        {POPULAR_CATEGORIES.map((category) => (
                           <button
-                            key={c.value}
+                            key={category}
                             type="button"
                             onClick={() => {
                               setOpen(false);
-                              router.push(`/catalogue?category=${c.value}`);
+                              router.push(`/catalogue?category=${category}`);
                             }}
                             className="border border-stone-300 bg-white px-3 py-1.5 text-xs text-ink hover:border-ink"
                           >
-                            {c.label}
+                            {categoryLabel(dict, category)}
                           </button>
                         ))}
                       </div>
@@ -240,23 +240,23 @@ export function SearchOverlay() {
                   </div>
                 )}
 
-                {query.trim() && loading && <p className="px-1 py-6 text-center text-sm text-ink-soft">Searching…</p>}
+                {query.trim() && loading && <p className="px-1 py-6 text-center text-sm text-ink-soft">{s.searching}</p>}
 
                 {query.trim() && !loading && searched && results.length === 0 && (
                   <div className="px-1 py-6 text-center">
-                    <p className="text-sm text-ink-soft">No matches for &ldquo;{query}&rdquo;.</p>
+                    <p className="text-sm text-ink-soft">{t(s.noMatches, { query })}</p>
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
-                      {POPULAR_CATEGORIES.map((c) => (
+                      {POPULAR_CATEGORIES.map((category) => (
                         <button
-                          key={c.value}
+                          key={category}
                           type="button"
                           onClick={() => {
                             setOpen(false);
-                            router.push(`/catalogue?category=${c.value}`);
+                            router.push(`/catalogue?category=${category}`);
                           }}
                           className="border border-stone-300 bg-white px-3 py-1.5 text-xs text-ink hover:border-ink"
                         >
-                          Browse {c.label}
+                          {categoryLabel(dict, category)}
                         </button>
                       ))}
                     </div>

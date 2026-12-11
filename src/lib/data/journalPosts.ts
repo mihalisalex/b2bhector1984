@@ -258,7 +258,7 @@ export async function createJournalImageUploadTarget(
 /** Called once the browser has finished the direct-to-Storage upload for `path`. */
 export async function finalizeJournalImageUpload(postId: string, uploadedPath: string): Promise<void> {
   const { data: post } = await supabaseAdmin.from("journal_posts").select("slug").eq("id", postId).maybeSingle();
-  const path = await optimizeUploadedImage(BUCKET, uploadedPath, { name: (post?.slug as string | undefined) ?? "hector-footwear-journal", maxWidth: 1600 });
+  const { path } = await optimizeUploadedImage(BUCKET, uploadedPath, { name: (post?.slug as string | undefined) ?? "hector-footwear-journal", maxWidth: 1600 });
   const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   const { error } = await supabaseAdmin
     .from("journal_posts")
