@@ -38,8 +38,9 @@ export function LinesheetToolbar({ styles, priceMultiplier = 1 }: { styles: Styl
         chargesVat && s.vatRate ? `${Math.round(s.vatRate * 100)}%` : "0%",
       ];
     });
+    // The BOM is what makes Excel read the Greek letters as UTF-8.
     const csv = toCsv([header, ...rows]);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

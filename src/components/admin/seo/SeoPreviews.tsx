@@ -20,9 +20,9 @@ const GRADE_STYLES = {
 } as const;
 
 const GRADE_LABEL = {
-  good: "Good length",
-  warn: "Outside the ideal range",
-  bad: "Empty",
+  good: "Καλό μήκος",
+  warn: "Εκτός ιδανικού μήκους",
+  bad: "Κενό",
 } as const;
 
 /**

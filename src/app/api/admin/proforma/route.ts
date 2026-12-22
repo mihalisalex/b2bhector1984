@@ -102,10 +102,7 @@ export async function POST(request: Request) {
     const dict = (await getDictionary(draft.locale)).email;
     const subject = proformaEmailSubject(dict, resolved.reference);
 
-    // sendEmail never throws — it logs and returns, so a provider outage cannot 500 this
-    // route. That also means it cannot report failure, so the reply below says the message
-    // was sent for delivery rather than claiming it arrived.
-    await sendEmail({
+    const sent = await sendEmail({
       to,
       subject,
       html: textToHtml(
@@ -123,6 +120,7 @@ export async function POST(request: Request) {
       ],
     });
 
+    if (!sent) return Response.json({ emailFailed: true, reference: resolved.reference, saved }, { status: 502 });
     if (saved) await markQuoteEmailed(resolved.reference).catch((err) => console.error("[proforma]", err));
 
     return Response.json({ sentTo: to, reference: resolved.reference, saved });

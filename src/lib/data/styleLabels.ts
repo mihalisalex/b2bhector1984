@@ -96,21 +96,6 @@ export function sortLabel(dict: Dictionary, sort: string): string {
   }[sort] ?? sort;
 }
 
-export function flagLabel(dict: Dictionary, flag: string): string {
-  const c = dict.catalog;
-  return { instock: c.flagInstock, sale: c.flagSale, featured: c.flagFeatured }[flag] ?? flag;
-}
-
-export function availabilityLabel(dict: Dictionary, value: string): string {
-  const c = dict.catalog;
-  return { available: c.availAvailable, prebook: c.availPrebook }[value] ?? value;
-}
-
-export function priceBandLabel(dict: Dictionary, bandId: string): string {
-  const c = dict.catalog;
-  return { u30: c.bandUnder30, "30-40": c.band30to40, "40-50": c.band40to50, "50up": c.band50up }[bandId] ?? bandId;
-}
-
 /** Pre-order vs made-to-order, localised. Replaces the English-only `backorderLabel`. */
 export function backorderLabelFor(dict: Dictionary, style: Style): string {
   return style.backorderMode === "pre_order" ? dict.catalog.preOrder : dict.catalog.madeToOrder;

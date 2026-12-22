@@ -46,3 +46,8 @@ export function whatsappHref(message?: string): string {
   const digits = WHATSAPP_NUMBER.replace(/\D/g, "");
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
+
+/** A plausible email address. Loose on purpose: it catches typos, it doesn't prove delivery. */
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}

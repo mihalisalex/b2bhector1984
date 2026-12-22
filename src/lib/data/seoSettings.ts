@@ -214,20 +214,6 @@ export const getSeoSettings = cache(
 );
 
 /**
- * Whether migration 0025 has actually been applied.
- *
- * This asks the database directly rather than inferring it from whether any
- * SEO data exists — a freshly-migrated but not-yet-configured install has empty
- * tables, which is indistinguishable from a missing schema by content alone.
- * Getting that wrong would leave the dashboard permanently warning about a
- * migration the admin had already run.
- */
-export const isSeoSchemaReady = cache(async (): Promise<boolean> => {
-  const { error } = await supabaseAdmin.from("seo_settings").select("id").limit(1);
-  return !error;
-});
-
-/**
  * A patch may set a nullable column to `null` on purpose. The distinction from
  * `undefined` is load-bearing — see the comment on `text` in `seoActions.ts`.
  */

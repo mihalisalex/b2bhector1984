@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
 import { useCatalog } from "@/lib/catalog-context";
-import { getBoxType } from "@/lib/data/boxTypes";
+import { boxLabel, getBoxType } from "@/lib/data/boxTypes";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 
 import { CartIcon } from "@/components/layout/icons";
@@ -176,7 +176,7 @@ export function CartDrawer() {
                                 const box = getBoxType(l.boxTypeId);
                                 return (
                                   <li key={`${l.colorwayId}-${l.boxTypeId}`} className="text-xs text-ink-soft">
-                                    {colorway?.name ?? l.colorwayId} · {box.label} × {l.qty}
+                                    {colorway?.name ?? l.colorwayId} · {boxLabel(dict, box)} × {l.qty}
                                   </li>
                                 );
                               })}

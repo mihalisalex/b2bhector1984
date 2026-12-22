@@ -2,7 +2,6 @@
 
 import { getCurrentAccount } from "@/lib/session";
 import { getCart, saveCart, type StoredCartLine } from "@/lib/data/cart";
-import { mergeCarts } from "@/lib/cartMerge";
 import type { BoxTypeId } from "@/lib/types";
 
 const BOX_TYPE_IDS: BoxTypeId[] = ["box8", "box10", "box12"];
@@ -32,41 +31,30 @@ function sanitize(lines: unknown): StoredCartLine[] {
 }
 
 /**
- * Reconciles the device's cart with the one stored for this account and returns the result.
- *
- * Called once when the cart provider mounts. The account comes from the session rather than
- * a parameter, so one buyer can never read or write another's cart by passing an id.
- *
- * Returns the merged cart even when persistence fails, so a database problem degrades to the
- * old localStorage-only behaviour instead of emptying somebody's order.
+ * The cart stored for this account, or null when it can't be read (signed out, database
+ * trouble): the device then carries on with its own copy. The account comes from the session,
+ * never a parameter, so one buyer can't read or write another's cart by passing an id.
  */
-export async function syncCartAction(localLines: unknown): Promise<StoredCartLine[]> {
+export async function loadCartAction(): Promise<StoredCartLine[] | null> {
   const account = await getCurrentAccount();
-  const local = sanitize(localLines);
-  if (!account) return local;
-
+  if (!account) return null;
   try {
-    const remote = await getCart(account.id);
-    const merged = mergeCarts(local, remote);
-    await saveCart(account.id, merged);
-    return merged;
+    return await getCart(account.id);
   } catch (err) {
-    console.error("syncCartAction failed, falling back to the local cart:", err);
-    return local;
+    console.error("loadCartAction failed, keeping the local cart:", err);
+    return null;
   }
 }
 
-/**
- * Mirrors the device's cart to the server after a change. Fire-and-forget from the client's
- * point of view: localStorage has already been written, so a failure here costs cross-device
- * sync until the next change, not the cart.
- */
-export async function persistCartAction(lines: unknown): Promise<void> {
+/** Stores the device's cart after a change. False when it wasn't stored: it is still in localStorage. */
+export async function persistCartAction(lines: unknown): Promise<boolean> {
   const account = await getCurrentAccount();
-  if (!account) return;
+  if (!account) return false;
   try {
     await saveCart(account.id, sanitize(lines));
+    return true;
   } catch (err) {
     console.error("persistCartAction failed; the cart is still in localStorage:", err);
+    return false;
   }
 }

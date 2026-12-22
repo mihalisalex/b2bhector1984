@@ -19,11 +19,11 @@ import type { Account, AdminRole, SalesRep } from "@/lib/types";
  * every render site already handles a present phone.
  */
 const UNASSIGNED_REP: SalesRep = {
-  name: "New Accounts Team",
-  title: "Wholesale Onboarding",
+  name: "Hector Footwear",
+  title: "",
   email: SUPPORT_EMAIL,
-  initials: "NA",
-  territory: "Unassigned — a territory rep will follow up within 2 business days",
+  initials: "HF",
+  territory: "",
 };
 
 interface AccountRow {
@@ -298,25 +298,13 @@ export async function createAccount(input: {
   // isn't there yet fails the whole insert — so it rides in the same optimistic attempt and
   // is dropped by the same fallback. A pre-0037 database still activates accounts; they
   // just take the column default once it exists.
-  const { error } = await supabaseAdmin
-    .from("accounts")
-    .insert({
-      ...baseRow,
-      phone: input.phone ?? null,
-      ...(input.locale ? { locale: input.locale } : {}),
-      ...(input.country ? { country: input.country } : {}),
-    });
-  if (error) {
-    const isMissingOptionalColumn =
-      error.message.includes("schema cache") ||
-      error.message.includes("Could not find") ||
-      error.message.includes("phone") ||
-      error.message.includes("locale") ||
-      error.message.includes("country");
-    if (!isMissingOptionalColumn) throw new Error(`accounts: ${error.message}`);
-    const { error: fallbackError } = await supabaseAdmin.from("accounts").insert(baseRow);
-    if (fallbackError) throw new Error(`accounts: ${fallbackError.message}`);
-  }
+  const { error } = await supabaseAdmin.from("accounts").insert({
+    ...baseRow,
+    phone: input.phone ?? null,
+    ...(input.locale ? { locale: input.locale } : {}),
+    ...(input.country ? { country: input.country } : {}),
+  });
+  if (error) throw new Error(`accounts: ${error.message}`);
 
   const { error: shipToError } = await supabaseAdmin.from("ship_to_addresses").insert({
     id: toDbId(input.id, "ship-1"),
@@ -335,24 +323,14 @@ export async function createAccount(input: {
 export async function updateAccountContact(
   id: string,
   input: { businessName: string; contactName: string; email: string; phone?: string },
-): Promise<{ error?: string }> {
-  const baseUpdate = { business_name: input.businessName, contact_name: input.contactName, email: input.email };
+): Promise<{ emailTaken: boolean }> {
   const { error } = await supabaseAdmin
     .from("accounts")
-    .update({ ...baseUpdate, phone: input.phone ?? null })
+    .update({ business_name: input.businessName, contact_name: input.contactName, email: input.email, phone: input.phone ?? null })
     .eq("id", id);
-  if (error) {
-    if (error.code === "23505") return { error: "That email is already in use by another account." };
-    const isMissingPhoneColumn = error.message.includes("schema cache") || error.message.includes("Could not find") || error.message.includes("phone");
-    if (!isMissingPhoneColumn) throw new Error(`accounts: ${error.message}`);
-    // Pre-migration 0026 fallback — save what the schema actually supports rather than failing the whole save.
-    const { error: fallbackError } = await supabaseAdmin.from("accounts").update(baseUpdate).eq("id", id);
-    if (fallbackError) {
-      if (fallbackError.code === "23505") return { error: "That email is already in use by another account." };
-      throw new Error(`accounts: ${fallbackError.message}`);
-    }
-  }
-  return {};
+  if (error?.code === "23505") return { emailTaken: true };
+  if (error) throw new Error(`accounts: ${error.message}`);
+  return { emailTaken: false };
 }
 
 /** Admin-only phone edit/backfill for accounts that predate this feature or never went through the application flow. */

@@ -1,6 +1,6 @@
 import "server-only";
 import { listAllOrders } from "@/lib/runtimeOrders";
-import { getAllStyles } from "@/lib/data/styles";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { getBoxType } from "@/lib/data/boxTypes";
 import { summarizeOrder } from "@/lib/pricing";
 
@@ -29,7 +29,7 @@ function monthKey(iso: string): string {
 }
 
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
-  const [allOrders, styles] = await Promise.all([listAllOrders(), getAllStyles()]);
+  const [allOrders, styles] = await Promise.all([listAllOrders(), getAllStylesForAdmin()]);
   // A cancelled order is revenue that never happened.
   const orders = allOrders.filter((o) => o.status !== "cancelled");
   const styleNameById = new Map(styles.map((s) => [s.id, s.name]));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/i18n/I18nProvider";
+import { withLocale } from "@/i18n/paths";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/lib/cart-context";
@@ -9,7 +10,8 @@ import { textActionClassNames } from "@/components/ui/TextAction";
 import type { BoxTypeId, Order } from "@/lib/types";
 
 export function ReorderButton({ order, className }: { order: Order; className?: string }) {
-  const d = useI18n().dict.dashboard;
+  const { locale, dict } = useI18n();
+  const d = dict.dashboard;
   const { addLines, lines } = useCart();
   const router = useRouter();
   const [done, setDone] = useState(false);
@@ -30,7 +32,7 @@ export function ReorderButton({ order, className }: { order: Order; className?: 
     }
     for (const [styleId, entries] of byStyle.entries()) addLines(styleId, entries);
     setDone(true);
-    scheduleRedirect(() => router.push("/cart"), 350);
+    scheduleRedirect(() => router.push(withLocale(locale, "/cart")), 350);
   }
 
   return (

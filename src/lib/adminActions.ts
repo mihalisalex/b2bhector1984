@@ -36,26 +36,25 @@ import {
   textToHtml,
 } from "@/lib/emailTemplates";
 import { getDictionary } from "@/i18n/getDictionary";
-import { resolveLocale } from "@/lib/localeHeuristic";
-import { SITE_URL } from "@/lib/siteUrl";
-import { estimatedArrivalIso } from "@/lib/delivery";
+import { localeForApplication, resolveLocale } from "@/lib/localeHeuristic";
+import { DEFAULT_LEAD_TIME_DAYS, estimatedArrivalIso } from "@/lib/delivery";
 import { formatDayMonth } from "@/lib/format";
 import { urlForLocale } from "@/i18n/domains";
 import type { Locale } from "@/i18n/config";
 import type { FormState } from "@/lib/actions";
 import type { CreditTerms, OrderStatus, Season } from "@/lib/types";
 
-/** Best-effort — `sendEmail` never throws, so this can't fail the status update that triggered it. */
-async function notifyOrderStatusChange(orderId: string, status: OrderStatus) {
+/** Never throws, so it can't fail the change that triggered it. False when the email didn't go out. */
+async function notifyOrderStatusChange(orderId: string, status: OrderStatus): Promise<boolean> {
   const order = await getOrderByIdAdmin(orderId);
-  if (!order?.email) return;
+  if (!order?.email) return false;
   // The buyer's language, not the admin's. The admin triggering this is on the
   // English-only admin site, which says nothing about who receives the mail.
   const locale = resolveLocale(order.locale, order.storeLocation);
   const e = (await getDictionary(locale)).email;
   const subject = orderStatusEmailSubject(e, { id: order.id, status });
   const extras = await orderStatusExtras(order.id, locale);
-  await sendEmail({
+  return sendEmail({
     to: order.email,
     subject,
     html: textToHtml(buildOrderStatusEmailBody(e, { id: order.id, status }, order.contactName, extras), subject, e, locale),
@@ -71,15 +70,11 @@ async function orderStatusExtras(orderId: string, locale: Locale): Promise<{ arr
   };
 }
 
-/** Best-effort — `sendEmail` never throws, so this can't fail the status update that triggered it. */
-async function notifyApplicationDecision(applicationId: string, decision: "approved" | "declined") {
+/** Never throws, so it can't fail the change that triggered it. False when the email didn't go out. */
+async function notifyApplicationDecision(applicationId: string, decision: "approved" | "declined"): Promise<boolean> {
   const application = await getApplicationById(applicationId);
-  if (!application) return;
-  // An application has no account yet and `applications` carries no locale column, so the
-  // store address is the only real signal — the same heuristic migration 0037 used to
-  // backfill accounts.locale. Guessing from the admin's own domain would be worse than
-  // useless: the admin is always on the English admin site.
-  const locale = resolveLocale(undefined, application.storeLocation);
+  if (!application) return false;
+  const locale = localeForApplication(application);
   const e = (await getDictionary(locale)).email;
   if (decision === "approved") {
     // `repId` was just set by `approveApplicationWithAssignment` (or left unset on a bulk
@@ -87,14 +82,15 @@ async function notifyApplicationDecision(applicationId: string, decision: "appro
     // `resendActivationEmail` gets the same rep info for free from the application row
     // instead of needing its own copy of this lookup.
     const rep = application.repId ? await getSalesRepById(application.repId) : undefined;
-    await sendEmail({
+    return sendEmail({
       to: application.email,
       subject: e.approvedSubject,
       html: textToHtml(
         buildApplicationApprovedEmailBody(
           e,
           application.contactName,
-          `${SITE_URL}/apply/pending?app=${application.id}`,
+          // On the shop's own domain: the language it activates in is the one its account keeps.
+          urlForLocale(locale, `/apply/pending?app=${application.id}`),
           rep ? { name: rep.name, phone: rep.phone } : undefined,
         ),
         e.approvedSubject,
@@ -102,13 +98,12 @@ async function notifyApplicationDecision(applicationId: string, decision: "appro
         locale,
       ),
     });
-  } else {
-    await sendEmail({
-      to: application.email,
-      subject: e.declinedSubject,
-      html: textToHtml(buildApplicationDeclinedEmailBody(e, application.contactName), e.declinedSubject, e, locale),
-    });
   }
+  return sendEmail({
+    to: application.email,
+    subject: e.declinedSubject,
+    html: textToHtml(buildApplicationDeclinedEmailBody(e, application.contactName), e.declinedSubject, e, locale),
+  });
 }
 
 const ORDER_STATUSES: OrderStatus[] = ["submitted", "confirmed", "in_production", "shipped", "delivered", "cancelled"];
@@ -120,13 +115,16 @@ export async function updateOrderStatus(orderId: string, _prev: FormState, formD
   if (!ORDER_STATUSES.includes(status as OrderStatus)) return { error: "Μη έγκυρη κατάσταση." };
   const result = await updateOrderStatusInDb(orderId, status as OrderStatus, admin.id);
   if (result.error) return { error: result.error };
-  await logAudit(admin.id, "order.status_changed", "order", orderId, status);
-  await notifyOrderStatusChange(orderId, status as OrderStatus);
+  let emailed = true;
+  if (result.changed) {
+    await logAudit(admin.id, "order.status_changed", "order", orderId, status);
+    emailed = await notifyOrderStatusChange(orderId, status as OrderStatus);
+  }
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath(`/dashboard/orders/${orderId}`);
-  return {};
+  return emailed ? {} : { error: "Η κατάσταση άλλαξε, αλλά το email στον πελάτη δεν στάλθηκε." };
 }
 
 const ORDER_TERMS: CreditTerms[] = ["prepay", "net30", "net60"];
@@ -170,37 +168,34 @@ export async function updateOrderDetailsAction(
   return { success: "Η παραγγελία ενημερώθηκε." };
 }
 
-/** Bound to `.bind(null, orderId)` — a <form action> per line row's qty stepper. */
-export async function updateOrderLineQtyAction(orderId: string, formData: FormData) {
+/** One order line's quantity, from OrderLineRow. The error is shown to the admin there. */
+export async function updateOrderLineQtyAction(orderId: string, formData: FormData): Promise<FormState> {
   const admin = await requirePermission("orders.manage");
   const lineId = String(formData.get("lineId") ?? "");
   const qty = Number(formData.get("qty") ?? 0);
-  if (!lineId || !Number.isFinite(qty) || qty < 1) return;
+  if (!lineId || !Number.isFinite(qty) || qty < 1) return { error: "Γράψε έναν αριθμό από 1 και πάνω." };
   // Moves stock to match the new quantity, and refuses if an increase isn't covered.
   const result = await updateOrderLineQtyInDb(lineId, Math.round(qty), admin.id);
-  if (result.error) {
-    // This form has no error surface (a plain <form action>, no useActionState), so the
-    // row simply re-renders at its unchanged quantity. Logged so the reason is findable.
-    console.warn(`[admin] line qty change refused on ${orderId}/${lineId}: ${result.error}`);
-    return;
-  }
+  if (result.error) return { error: result.error };
   await logAudit(admin.id, "order.line_qty_updated", "order", orderId, `line ${lineId} → qty ${Math.round(qty)}`);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/dashboard/orders/${orderId}`);
+  return {};
 }
 
-/** Bound to `.bind(null, orderId, lineId)` — a <form action> per line row's remove button. */
-export async function deleteOrderLineAction(orderId: string, lineId: string) {
+/** Removes one order line, from OrderLineRow. */
+export async function deleteOrderLineAction(orderId: string, lineId: string): Promise<FormState> {
   const admin = await requirePermission("orders.manage");
   const result = await deleteOrderLineInDb(lineId, admin.id);
-  if (result.error) return; // last remaining line — refused, nothing to revalidate
+  if (result.error) return { error: result.error };
   await logAudit(admin.id, "order.line_deleted", "order", orderId, `line ${lineId}`);
   revalidatePath(`/admin/orders/${orderId}`);
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   revalidatePath(`/dashboard/orders/${orderId}`);
+  return {};
 }
 
 /**
@@ -229,7 +224,10 @@ export async function approveApplication(applicationId: string, _prev: FormState
       applicationId,
       `rep ${repId ?? "unassigned"}, ${priceMultiplier}x`,
     );
-    await notifyApplicationDecision(applicationId, "approved");
+    if (!(await notifyApplicationDecision(applicationId, "approved"))) {
+      revalidatePath("/admin/applications");
+      return { error: "Η αίτηση εγκρίθηκε, αλλά το email δεν στάλθηκε. Ξαναστείλε το από τη λίστα." };
+    }
   }
   revalidatePath("/admin/applications");
   return { success: "Η αίτηση εγκρίθηκε." };
@@ -261,8 +259,8 @@ export async function resendActivationEmail(applicationId: string, _prev: FormSt
   if (existingAccount) {
     return { error: `Το ${application.email} έχει ήδη ενεργοποιήσει λογαριασμό.` };
   }
+  if (!(await notifyApplicationDecision(applicationId, "approved"))) return { error: "Το email δεν στάλθηκε. Δοκίμασε ξανά σε λίγο." };
   await logAudit(admin.id, "application.activation_email_resent", "application", applicationId);
-  await notifyApplicationDecision(applicationId, "approved");
   revalidatePath("/admin/applications");
   return { success: `Το email ενεργοποίησης στάλθηκε ξανά στο ${application.email}.` };
 }
@@ -282,31 +280,37 @@ export async function bulkUpdateOrderStatus(orderIds: string[], status: OrderSta
   const admin = await requirePermission("orders.manage");
   if (!ORDER_STATUSES.includes(status)) return { error: "Μη έγκυρη κατάσταση." };
   const failures: string[] = [];
+  const notEmailed: string[] = [];
+  let changed = 0;
   for (const orderId of orderIds) {
     const result = await updateOrderStatusInDb(orderId, status, admin.id);
     if (result.error) {
       failures.push(`${orderId}: ${result.error}`);
-    } else {
+    } else if (result.changed) {
+      changed += 1;
       await logAudit(admin.id, "order.status_changed", "order", orderId, status);
-      await notifyOrderStatusChange(orderId, status);
+      if (!(await notifyOrderStatusChange(orderId, status))) notEmailed.push(orderId);
     }
   }
   revalidatePath("/admin");
   revalidatePath("/admin/orders");
   if (failures.length > 0) return { error: `${failures.length} από ${orderIds.length} παραγγελίες δεν ενημερώθηκαν: ${failures.join("; ")}` };
-  return { success: `Ενημερώθηκαν ${orderIds.length} παραγγελίες.` };
+  if (notEmailed.length > 0) return { error: `Η κατάσταση άλλαξε, αλλά δεν στάλθηκε email για: ${notEmailed.join(", ")}.` };
+  return { success: `Ενημερώθηκαν ${changed} παραγγελίες.` };
 }
 
 /** Bulk approve — loops the same single-application approval path. */
 export async function bulkApproveApplications(applicationIds: string[]): Promise<FormState> {
   const admin = await requirePermission("accounts.manage");
+  let notEmailed = 0;
   for (const applicationId of applicationIds) {
     const { changed } = await updateApplicationStatus(applicationId, "approved");
     if (!changed) continue;
     await logAudit(admin.id, "application.approved", "application", applicationId);
-    await notifyApplicationDecision(applicationId, "approved");
+    if (!(await notifyApplicationDecision(applicationId, "approved"))) notEmailed += 1;
   }
   revalidatePath("/admin/applications");
+  if (notEmailed > 0) return { error: `Εγκρίθηκαν, αλλά ${notEmailed} email δεν στάλθηκαν. Ξαναστείλε τα από τη λίστα.` };
   return { success: `Εγκρίθηκαν ${applicationIds.length} αιτήσεις.` };
 }
 
@@ -466,7 +470,7 @@ export async function updateHomepageHeroAction(formData: FormData) {
     announcementHref: String(formData.get("announcementHref") ?? ""),
     announcementColor: formData.get("announcementColor") === "burgundy" ? "burgundy" : "black",
     whatsappClosingNote: String(formData.get("whatsappClosingNote") ?? ""),
-    productionLeadTimeDays: Math.max(1, Number(formData.get("productionLeadTimeDays")) || 40),
+    productionLeadTimeDays: Math.max(1, Number(formData.get("productionLeadTimeDays")) || DEFAULT_LEAD_TIME_DAYS),
   });
   invalidateCache(CACHE_TAGS.siteContent);
   revalidatePath("/admin/content");

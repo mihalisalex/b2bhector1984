@@ -66,13 +66,6 @@ export interface Supplier {
   leadTimeDays?: number;
 }
 
-export interface Collection {
-  id: string;
-  name: string;
-  slug: string;
-  sortOrder: number;
-}
-
 export type RelationType = "related" | "cross_sell" | "upsell" | "frequently_bought" | "accessory";
 
 export interface StyleRelation {
@@ -113,24 +106,6 @@ export interface CustomerGroupPrice {
   id: string;
   groupName: string;
   price: number;
-}
-
-export interface Warehouse {
-  id: string;
-  name: string;
-  location?: string;
-  isDefault: boolean;
-}
-
-export interface InventoryMovement {
-  id: string;
-  colorwayId: string;
-  boxTypeId: BoxTypeId;
-  warehouseId: string;
-  qtyDelta: number;
-  reason: string;
-  actorAccountId: string | null;
-  createdAt: string;
 }
 
 export type AdminRole =
@@ -451,6 +426,8 @@ export interface Application {
   website?: string;
   /** ISO 3166-1 alpha-2 (migration 0042); carried onto the account at activation. */
   country: string;
+  /** The language of the site it was sent from. Missing on applications before migration 0046. */
+  locale?: string;
   status: ApplicationStatus;
   submittedAt: string;
   /** Set by the admin at approval time (see `AdminApplicationsList`) — carried onto the

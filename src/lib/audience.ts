@@ -5,8 +5,6 @@
  */
 export const AUDIENCES = { public: "public", member: "member" } as const;
 
-export type Audience = (typeof AUDIENCES)[keyof typeof AUDIENCES];
-
 /** Exact (locale-stripped) paths that have a cached public version. */
 const PUBLIC_EXACT = new Set([
   "/",

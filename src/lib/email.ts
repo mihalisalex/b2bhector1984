@@ -23,16 +23,15 @@ export interface SendEmailInput {
  * consistent with this project's preference for built-ins over new packages
  * (e.g. `crypto.scrypt` over a hashing library). No-ops with a console
  * warning if `RESEND_API_KEY` isn't set, so this never blocks or fails the
- * caller before a real key is provided — same deferred-dependency treatment
- * Stripe got in Phase 1. Never throws; failures are logged, not propagated,
- * since a failed notification email shouldn't fail the order/status action
- * that triggered it.
+ * caller before a real key is provided. Never throws: a failed notification email
+ * shouldn't fail the order or status change that triggered it. Returns whether the provider
+ * accepted the message, so a screen that says "sent" can say so truthfully.
  */
-export async function sendEmail({ to, subject, html, attachments }: SendEmailInput): Promise<void> {
+export async function sendEmail({ to, subject, html, attachments }: SendEmailInput): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.warn(`[email] RESEND_API_KEY not set — skipping email to ${to}: "${subject}"`);
-    return;
+    return false;
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -53,7 +52,9 @@ export async function sendEmail({ to, subject, html, attachments }: SendEmailInp
     if (!res.ok) {
       console.error(`[email] Resend send failed (${res.status}): ${await res.text()}`);
     }
+    return res.ok;
   } catch (err) {
     console.error("[email] Resend send threw:", err);
+    return false;
   }
 }

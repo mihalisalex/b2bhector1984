@@ -1,3 +1,6 @@
+/** The outer limit promised to buyers, until /admin/content says otherwise. */
+export const DEFAULT_LEAD_TIME_DAYS = 50;
+
 /**
  * Estimated arrival for a new order.
  *

@@ -1,8 +1,9 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getCurrentAccount } from "@/lib/session";
 import { getStyleById } from "@/lib/data/styles";
-import { EU_SIZES, getAvailableBoxTypes } from "@/lib/data/boxTypes";
+import { EU_SIZES, boxLabel, getAvailableBoxTypes } from "@/lib/data/boxTypes";
 import { getDictionary } from "@/i18n/getDictionary";
+import { localizeStyle } from "@/lib/localizeStyle";
 import { resolveLocale } from "@/lib/localeHeuristic";
 import { SpecSheetDocument, type SpecSheetBoxRow } from "@/lib/pdf/SpecSheetDocument";
 
@@ -15,8 +16,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const style = await getStyleById(id);
   if (!style) return new Response("Not found", { status: 404 });
 
+  const dict = await getDictionary(specLocale);
+  const copy = localizeStyle(style, specLocale);
+
   const boxes: SpecSheetBoxRow[] = getAvailableBoxTypes(style).map((box) => ({
-    label: box.label,
+    label: boxLabel(dict, box),
     totalPairs: box.totalPairs,
     sizeBreakdown: box.sizeBreakdown,
   }));
@@ -34,15 +38,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
           styleNumber: style.styleNumber,
           category: style.category,
           gender: style.gender,
-          materials: style.materials,
+          materials: copy.materials,
           weightG: style.weightG,
           msrp: style.msrp,
-          tagline: style.tagline,
+          tagline: copy.tagline,
         },
         euSizes: EU_SIZES,
         boxes,
         // The signed-in buyer's language — this is a document they hand to their own team.
-        dict: (await getDictionary(specLocale)).pdf,
+        dict: dict.pdf,
         locale: specLocale,
       }),
     );

@@ -237,7 +237,8 @@ export function ImportWizard() {
                   <tr key={r.row} className="border-b border-stone-200 last:border-b-0">
                     <td className="px-3 py-1.5 text-ink-soft">Γραμμή {r.row}</td>
                     <td className="px-3 py-1.5 text-ink">{r.styleNumber}</td>
-                    <td className="px-3 py-1.5 font-semibold uppercase text-xs text-ink-soft">{r.action}</td>
+                    <td className="px-3 py-1.5 font-semibold uppercase text-xs text-ink-soft">{r.action === "created" ? "Νέο" : r.action === "updated" ? "Ενημερώθηκε" : "Λάθος"}</td>
+                    <td className="px-3 py-1.5 text-ember">{r.errors.join("; ")}</td>
                   </tr>
                 ))}
               </tbody>

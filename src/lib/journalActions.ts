@@ -18,31 +18,10 @@ import {
   finalizeJournalImageUpload,
   type JournalGeneralInput,
 } from "@/lib/data/journalPosts";
+import { friendlyDbError, runOrError } from "@/lib/dbErrors";
 import type { FormState } from "@/lib/actions";
 import type { UploadState, UploadTarget } from "@/lib/adminActions";
 import type { JournalCategory, JournalStatus } from "@/lib/types";
-
-/** Same "don't crash on a missing migration" contract as productActions.ts's
- * friendlyDbError — journal_posts is new in migration 0027. */
-function friendlyDbError(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  if (message.includes("schema cache") || message.includes("does not exist") || message.includes("Could not find")) {
-    return "Can't save this yet — the Journal schema migration (supabase/migrations/0027_journal.sql) hasn't been run against this database. Run it in the Supabase SQL Editor, then try again.";
-  }
-  if (message.includes("duplicate key value") && message.includes("slug")) {
-    return "Η διεύθυνση χρησιμοποιείται ήδη σε άλλο άρθρο.";
-  }
-  return message;
-}
-
-async function runOrError(fn: () => Promise<void>): Promise<FormState | undefined> {
-  try {
-    await fn();
-    return undefined;
-  } catch (err) {
-    return { error: friendlyDbError(err) };
-  }
-}
 
 function revalidateJournal(slug?: string) {
   revalidateStorefront();

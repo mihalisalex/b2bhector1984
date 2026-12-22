@@ -13,43 +13,34 @@ function lineKey(line: MergeableCartLine): string {
 }
 
 /**
- * Unions two carts, taking the **higher** quantity when the same line appears in both.
+ * Brings this device's cart and the account's stored cart together.
  *
- * The business rule the owner chose is "union": a buyer who put boxes in a cart on their
- * laptop and different boxes on their phone should find both. The only ambiguous case is one
- * line present on both devices with different counts, and the choice there is between summing
- * and taking the maximum.
+ * `base` is the cart both sides last agreed on. A line this device hasn't touched since then
+ * takes the stored value, including "gone", so a box removed on the phone, or a whole cart
+ * already sent as an order, stays gone on the laptop. A line this device did change wins.
  *
- * It takes the maximum, because **summing is not idempotent**. The same cart reconciles on
- * every page load, every sign-in and every device; if identical states summed, a buyer who
- * simply opened the site twice would watch their order double. With `max`, merging a cart
- * with itself is a no-op, merging in any order gives the same answer, and no quantity a buyer
- * deliberately set is ever lost — the larger number always survives.
- *
- * The cost is real and worth stating: a buyer who genuinely wants 2 boxes on one device *plus*
- * 3 on another gets 3, not 5. That is the safer error. Under-counting is visible in the cart
- * and one tap from being fixed; silently over-counting a 40-pair minimum order is not.
- *
- * Deleting is handled by `saveCart` replacing the stored set outright, not here — this
- * function only ever runs when reconciling two live carts on load.
+ * Without a `base` (a device that has never synced) nothing says which side is newer, so it
+ * keeps every line and the larger quantity rather than lose somebody's work.
  */
-export function mergeCarts(a: MergeableCartLine[], b: MergeableCartLine[]): MergeableCartLine[] {
+export function mergeCarts(base: MergeableCartLine[] | null, local: MergeableCartLine[], stored: MergeableCartLine[]): MergeableCartLine[] {
+  const quantities = (lines: MergeableCartLine[]) => new Map(lines.map((line) => [lineKey(line), line.qty]));
+  const inBase = base && quantities(base);
+  const inLocal = quantities(local);
+  const inStored = quantities(stored);
+
   const merged = new Map<string, MergeableCartLine>();
-  for (const line of [...a, ...b]) {
-    if (line.qty <= 0) continue;
+  for (const line of [...local, ...stored]) {
     const key = lineKey(line);
-    const existing = merged.get(key);
-    if (!existing) {
-      merged.set(key, { ...line });
-    } else if (line.qty > existing.qty) {
-      existing.qty = line.qty;
-    }
+    if (merged.has(key)) continue;
+    const here = inLocal.get(key) ?? 0;
+    const there = inStored.get(key) ?? 0;
+    const qty = !inBase ? Math.max(here, there) : here === (inBase.get(key) ?? 0) ? there : here;
+    if (qty > 0) merged.set(key, { ...line, qty });
   }
   return [...merged.values()];
 }
 
-/** True when the two carts describe the same set of lines at the same quantities. Used to
- * skip a pointless server write when reconciliation changed nothing — the common case. */
+/** True when the two carts describe the same set of lines at the same quantities. */
 export function cartsEqual(a: MergeableCartLine[], b: MergeableCartLine[]): boolean {
   if (a.length !== b.length) return false;
   const byKey = new Map(a.map((line) => [lineKey(line), line.qty]));

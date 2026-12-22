@@ -372,7 +372,7 @@ export async function updateStyleQuickFields(
 /** The translated copy, written side by side with the English in the main editor. Blank Greek is stored as null so the English fallback applies. */
 export async function updateStyleCopy(
   styleId: string,
-  copy: { taglineEl: string; descriptionEl: string; materialsEl: string[]; featuresEl: string[]; features: string[] },
+  copy: { taglineEl: string; descriptionEl: string; materialsEl: string[]; featuresEl: string[]; features: string[]; lastNoteEl: string; lastNote: string },
 ): Promise<void> {
   const { error } = await supabaseAdmin
     .from("styles")
@@ -382,6 +382,8 @@ export async function updateStyleCopy(
       materials_el: copy.materialsEl.length ? copy.materialsEl : null,
       features_el: copy.featuresEl.length ? copy.featuresEl : null,
       features: copy.features,
+      last_note_el: copy.lastNoteEl || null,
+      last_note: copy.lastNote,
     })
     .eq("id", styleId);
   if (error) throw new Error(`styles: ${error.message}`);
@@ -528,8 +530,9 @@ export async function freeSlug(slug: string): Promise<string> {
 }
 
 /**
- * An existing shoe in a new colour: a draft with the same texts, prices, box and weight. What
- * describes the old colour alone is left behind: photos, search title and description, address.
+ * An existing shoe in a new colour: a draft with the same prices, box, materials and weight.
+ * Photos, address and every text are left behind: the texts name the old colour, and copying
+ * them is how a black shoe once went live described as brown.
  */
 export async function createColourOfStyle(
   sourceId: string,
@@ -544,6 +547,7 @@ export async function createColourOfStyle(
   for (const key of [
     "seo_title", "meta_description", "focus_keyword", "canonical_url", "og_title", "og_description", "og_image_url",
     "twitter_title", "twitter_description", "twitter_image_url", "structured_data", "barcode", "gtin", "upc", "mpn", "publish_at",
+    "tagline_el", "description_el", "features_el", "last_note_el",
   ]) {
     copy[key] = null;
   }
@@ -554,6 +558,10 @@ export async function createColourOfStyle(
     slug: input.slug,
     style_number: input.styleNumber,
     name: input.name,
+    tagline: "",
+    description: "",
+    features: [],
+    last_note: "",
     seo_keywords: [],
     secondary_keywords: [],
     robots: "index,follow",

@@ -8,6 +8,7 @@ import { searchStylesAction, type SearchResult } from "@/lib/searchActions";
 import { useFormat, useI18n } from "@/i18n/I18nProvider";
 import { categoryLabel } from "@/lib/data/styleLabels";
 import { t } from "@/i18n/format";
+import { withLocale } from "@/i18n/paths";
 import type { Style } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -40,7 +41,7 @@ function pushRecent(query: string) {
  * drop into ShopHeader (a server component) without lifting any state up. */
 export function SearchOverlay() {
   const { eur } = useFormat();
-  const { dict } = useI18n();
+  const { locale, dict } = useI18n();
   const s = dict.search;
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -119,14 +120,14 @@ export function SearchOverlay() {
     setQuery("");
     setResults([]);
     setSearched(false);
-    router.push(`/product/${result.slug}`);
+    router.push(withLocale(locale, `/product/${result.slug}`));
   }
 
   function submitPlainQuery(value: string) {
     if (!value.trim()) return;
     pushRecent(value.trim());
     setOpen(false);
-    router.push(`/catalogue?q=${encodeURIComponent(value.trim())}`);
+    router.push(withLocale(locale, `/catalogue?q=${encodeURIComponent(value.trim())}`));
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -228,7 +229,7 @@ export function SearchOverlay() {
                             type="button"
                             onClick={() => {
                               setOpen(false);
-                              router.push(`/catalogue?category=${category}`);
+                              router.push(withLocale(locale, `/catalogue?category=${category}`));
                             }}
                             className="border border-stone-300 bg-white px-3 py-1.5 text-xs text-ink hover:border-ink"
                           >
@@ -252,7 +253,7 @@ export function SearchOverlay() {
                           type="button"
                           onClick={() => {
                             setOpen(false);
-                            router.push(`/catalogue?category=${category}`);
+                            router.push(withLocale(locale, `/catalogue?category=${category}`));
                           }}
                           className="border border-stone-300 bg-white px-3 py-1.5 text-xs text-ink hover:border-ink"
                         >
@@ -296,7 +297,7 @@ export function SearchOverlay() {
                     onClick={() => submitPlainQuery(query)}
                     className="mt-2 w-full border-t border-stone-200 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-signal hover:underline"
                   >
-                    See all results for &ldquo;{query}&rdquo; →
+                    {t(dict.dashboard.seeAllResults, { query })}
                   </button>
                 )}
               </div>

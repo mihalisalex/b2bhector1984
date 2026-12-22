@@ -17,6 +17,7 @@ import { createStyleImageUploadTarget, finalizeStyleImageUpload, setPrimaryImage
 import { setPermission, ADMIN_ROLES } from "@/lib/data/permissions";
 import { getAccountById, updateAdminRole, countSuperAdmins } from "@/lib/data/accounts";
 import { importProductRows, validateImportRows, type ImportRow, type ImportRowPreview, type ImportRowResult } from "@/lib/data/productImport";
+import { friendlyDbError, runOrError } from "@/lib/dbErrors";
 import type { FormState } from "@/lib/actions";
 import { athensDay, endOfAthensDay, PRODUCT_BOXES, suggestedRetail } from "@/lib/productLabels";
 import { announceProduct } from "@/lib/indexNow";
@@ -44,42 +45,6 @@ function revalidateProductList() {
   revalidatePath("/catalogue");
   revalidatePath("/quick-order");
   revalidatePath("/product/[slug]", "page");
-}
-
-/**
- * Every mutation in this file writes to columns/tables added by migrations
- * 0013-0017. Until an admin runs them in the Supabase SQL Editor, Postgres/
- * PostgREST reports a missing-column/table error — turned into one clear,
- * consistent message here instead of an uncaught 500, matching this app's
- * existing pattern of degrading gracefully pre-migration (see auditLog.ts,
- * styles.ts's fetchStyles fallbacks).
- */
-function isMissingSchemaError(message: string): boolean {
-  return message.includes("schema cache") || message.includes("does not exist") || message.includes("Could not find");
-}
-
-function friendlyDbError(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  if (isMissingSchemaError(message)) {
-    return "Δεν αποθηκεύτηκε: λείπει ενημέρωση της βάσης (migrations 0013-0017).";
-  }
-  if (message.includes("duplicate key value") && message.includes("style_number")) {
-    return "Ο κωδικός χρησιμοποιείται ήδη σε άλλο προϊόν.";
-  }
-  if (message.includes("duplicate key value") && message.includes("slug")) {
-    return "Η διεύθυνση χρησιμοποιείται ήδη σε άλλο προϊόν.";
-  }
-  return message;
-}
-
-/** For FormState-returning actions: runs `fn`, converting any thrown error into a friendly FormState error. */
-async function runOrError(fn: () => Promise<void>): Promise<FormState | undefined> {
-  try {
-    await fn();
-    return undefined;
-  } catch (err) {
-    return { error: friendlyDbError(err) };
-  }
 }
 
 /** For void actions (no useActionState wiring) — best-effort, logs and swallows so a bad click can't crash the page. */
@@ -166,6 +131,8 @@ export async function saveProductEssentialsAction(styleId: string, _prev: FormSt
       materialsEl: commas(formData.get("materialsEl")),
       featuresEl: lines(formData.get("featuresEl")),
       features: lines(formData.get("features")),
+      lastNoteEl: String(formData.get("lastNoteEl") ?? "").trim(),
+      lastNote: String(formData.get("lastNote") ?? "").trim(),
     });
     await setStyleColour(styleId, style.colorways[0]?.id, colourName, String(formData.get("colourSwatch") ?? "#121212"));
     await updateAvailableBoxTypes(styleId, [box]);

@@ -155,17 +155,22 @@ export function ProductDetails({
         </p>
       </Section>
 
+      {/* The spec sheet prints the recommended retail price, so it opens only for a signed-in
+          account; a visitor would follow the link to a bare "Unauthorized". */}
+      {(showPricing || docs.length > 0) && (
       <Section title={p.downloads}>
         <ul className="flex flex-col gap-2 text-sm">
-          <li>
-            <a
-              href={`/api/styles/${style.id}/spec-sheet`}
-              className="font-medium text-signal underline hover:text-ink"
-            >
-              {p.specSheet}
-            </a>
-            <span className="ml-2 text-ink-soft">— {p.specSheetDesc}</span>
-          </li>
+          {showPricing && (
+            <li>
+              <a
+                href={`/api/styles/${style.id}/spec-sheet`}
+                className="font-medium text-signal underline hover:text-ink"
+              >
+                {p.specSheet}
+              </a>
+              <span className="ml-2 text-ink-soft">— {p.specSheetDesc}</span>
+            </li>
+          )}
           {docs.map((doc) => (
             <li key={doc.id}>
               <a href={doc.publicUrl} className="font-medium text-signal underline hover:text-ink">
@@ -176,6 +181,7 @@ export function ProductDetails({
           ))}
         </ul>
       </Section>
+      )}
     </div>
   );
 }

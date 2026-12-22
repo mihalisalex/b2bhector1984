@@ -2,7 +2,6 @@
 
 import { useI18n } from "@/i18n/I18nProvider";
 import { useChargesVat } from "@/lib/cart-context";
-import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * The "+VAT" marker appended after a net price wherever one is shown —
@@ -26,9 +25,4 @@ export function VatSuffix({ vatRate, className }: { vatRate: number | undefined;
   const chargesVat = useChargesVat();
   if (!vatRate || !chargesVat) return null;
   return <span className={className ?? "text-ink-soft"}>&nbsp;{dict.tax.vatSuffix}</span>;
-}
-
-/** Plain-text equivalent for non-JSX contexts (CSV export, PDF). */
-export function vatSuffixText(vatRate: number | undefined, dict: Dictionary): string {
-  return vatRate ? ` ${dict.tax.vatSuffix}` : "";
 }

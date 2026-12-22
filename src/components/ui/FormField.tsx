@@ -58,39 +58,6 @@ export function TextField({
   );
 }
 
-export function SelectField({
-  label,
-  name,
-  options,
-  placeholder,
-  required,
-}: {
-  label: string;
-  /** Disabled first option. */
-  placeholder: string;
-  name: string;
-  /** `value` is submitted and stored; `label` is what the buyer reads. They differ on the
-   * application form, where the stored answer stays English for the admin panel. */
-  options: { value: string; label: string }[];
-  required?: boolean;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] text-ink">{label}</span>
-      <select name={name} required={required} defaultValue="" className={fieldClasses}>
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 /** `role="alert"` for an error (assertive — interrupts screen readers immediately, matching
  * every prior inline copy of this), `role="status"` for a success confirmation (polite). */
 export function FormMessage({ variant, children }: { variant: "error" | "success"; children: ReactNode }) {

@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { defaultLocaleForHost, type Locale } from "@/i18n/domains";
-import { isLocale } from "@/i18n/config";
+import { isLocale, LOCALE_HEADER } from "@/i18n/config";
 
 /**
  * The locale of the current request, for server contexts that never receive `params.lang`.
@@ -14,16 +14,17 @@ import { isLocale } from "@/i18n/config";
  *     render PDFs, and live outside `app/[lang]` entirely.
  *   - **Transactional email** assembled inside either of the above.
  *
- * Under the old path-prefix scheme there was no good answer for any of them, which is why
- * all three are hardcoded English today. Under domain routing there is: the Host header is
- * present on every request regardless of route shape, so the same header the proxy routes
- * on is available here too.
+ * The Host header is present on every request regardless of route shape, so the same header
+ * the proxy routes on answers it here too.
  *
  * `x-forwarded-host` is checked first — behind Vercel's proxy that is the header carrying
  * the domain the visitor actually typed, while `host` can be the internal deployment host.
  */
 export async function getRequestLocale(): Promise<Locale> {
   const h = await headers();
+  // /de and /fr share a host with English, so for form posts the proxy passes the locale on.
+  const fromPath = h.get(LOCALE_HEADER);
+  if (fromPath && isLocale(fromPath)) return fromPath;
   const host = h.get("x-forwarded-host") ?? h.get("host");
   return defaultLocaleForHost(host);
 }

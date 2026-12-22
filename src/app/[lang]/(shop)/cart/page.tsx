@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { getDictionary } from "@/i18n/getDictionary";
+import type { Locale } from "@/i18n/config";
 import { getStorefrontStyles } from "@/lib/data/styles";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
@@ -7,7 +10,11 @@ import { getUnitPrice } from "@/lib/pricing";
 import type { BoxOption } from "@/lib/orderMinimum";
 import { CartView } from "@/components/cart/CartView";
 
-export const metadata = { title: "Cart", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return { title: dict.dashboard.cart, robots: { index: false, follow: false } };
+}
 
 /**
  * Server shell for the cart. The cart itself lives in localStorage (client), but the
@@ -56,7 +63,6 @@ export default async function CartPage() {
           colorwayName: colorway.name,
           swatch: colorway.swatch,
           boxTypeId: box.id,
-          boxLabel: box.label,
           pairs: box.totalPairs,
           unitPrice,
           onHand,

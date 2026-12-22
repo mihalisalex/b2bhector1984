@@ -3,7 +3,7 @@ import "server-only";
 /**
  * Join-only rows (colorways, ship-to addresses, order-line colorway refs) use a
  * globally-unique `text` id in the DB formed as `${parentId}-${localId}` (see
- * supabase/migrations/0001_init.sql and scripts/seed.ts), but the app's types
+ * supabase/migrations/0001_init.sql), but the app's types
  * use the short id local to its parent (e.g. "c1", "ship-1"). These helpers
  * cross that boundary in both directions.
  */

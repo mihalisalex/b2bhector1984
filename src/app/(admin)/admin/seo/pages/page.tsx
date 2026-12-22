@@ -1,123 +1,44 @@
 import { getCurrentAccount } from "@/lib/session";
 import { hasPermission } from "@/lib/data/permissions";
-import { getSeoSettings } from "@/lib/data/seoSettings";
-import { getAllEntityMeta, type SeoEntityMeta } from "@/lib/data/seoEntityMeta";
-import { getAllCollections } from "@/lib/data/collections";
-import { getAllBrands } from "@/lib/data/brands";
-import { getSeasonSettings } from "@/lib/data/seasonSettings";
-import { CATEGORY_LABEL } from "@/lib/data/styleLabels";
+import { getAllEntityMeta } from "@/lib/data/seoEntityMeta";
+import { CATEGORY_PAGES } from "@/lib/categoryPages";
 import { PUBLIC_PAGES } from "@/lib/seoRoutes";
+import { LOCALES } from "@/i18n/config";
 import { EntitySeoEditor, type EntityGroup } from "@/components/admin/seo/EntitySeoEditor";
-import type { Category } from "@/lib/types";
-
-const CATEGORIES: Category[] = ["loafers", "wedding", "sneakers", "sandals", "boots", "formal", "anatomic"];
 
 export default async function SeoPagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const [{ page }, settings, overrides, collections, brands, seasons, account] = await Promise.all([
-    searchParams,
-    getSeoSettings(),
-    getAllEntityMeta(),
-    getAllCollections(),
-    getAllBrands(),
-    getSeasonSettings(),
-    getCurrentAccount(),
-  ]);
+  const [{ page }, overrides, account] = await Promise.all([searchParams, getAllEntityMeta(), getCurrentAccount()]);
   const canEdit = await hasPermission(account?.adminRole, "products.seo");
 
   const groups: EntityGroup[] = [
     {
       heading: "Βασικές σελίδες",
-      blurb: "Οι δημόσιες σελίδες του site.",
-      targets: PUBLIC_PAGES.map((publicPage) => ({
-        type: "page" as const,
-        key: publicPage.path,
-        label: publicPage.label,
-        path: publicPage.path,
-        defaultTitle: publicPage.defaultTitle,
-        defaultDescription: publicPage.defaultDescription,
-        gated: false,
+      targets: PUBLIC_PAGES.map((p) => ({
+        path: p.path,
+        label: p.label,
+        // The shipped texts live in each page's own code; only the English ones are listed.
+        defaults: { en: { title: p.defaultTitle, description: p.defaultDescription } },
       })),
     },
     {
       heading: "Κατηγορίες",
-      blurb: "Κατηγορίες του καταλόγου.",
-      targets: CATEGORIES.map((category) => ({
-        type: "category" as const,
-        key: category,
-        label: CATEGORY_LABEL[category],
-        path: `/catalogue?category=${category}`,
-        defaultTitle: `${CATEGORY_LABEL[category]} — Wholesale`,
-        defaultDescription: `Browse the Hector Footwear ${CATEGORY_LABEL[category].toLowerCase()} range. Full-grain leather, box-only wholesale ordering, trade terms.`,
-        gated: true,
-      })),
-    },
-    {
-      heading: "Σεζόν",
-      blurb: "Οι σελίδες των σεζόν.",
-      targets: (["summer", "winter"] as const).map((season) => ({
-        type: "season" as const,
-        key: season,
-        label: seasons[season].label,
-        path: `/catalogue?season=${season}`,
-        defaultTitle: `${seasons[season].label} Collection — Wholesale`,
-        defaultDescription: `The Hector Footwear ${seasons[season].label.toLowerCase()} collection, available to approved wholesale accounts.`,
-        gated: true,
+      targets: CATEGORY_PAGES.map((p) => ({
+        path: `/collections/${p.slug}`,
+        label: p.copy.el.label,
+        defaults: Object.fromEntries(LOCALES.map((l) => [l, { title: p.copy[l].title, description: p.copy[l].description }])),
       })),
     },
   ];
 
-  // These three are real database rows, so they only appear once something has
-  // actually been created — an empty group with no targets would just be noise.
-  if (collections.length > 0) {
-    groups.push({
-      heading: "Collections",
-      blurb: "Merchandising groupings.",
-      targets: collections.map((collection) => ({
-        type: "collection" as const,
-        key: collection.id,
-        label: collection.name,
-        path: `/catalogue?collection=${collection.id}`,
-        defaultTitle: `${collection.name} — Hector Footwear`,
-        defaultDescription: `The ${collection.name} collection from Hector Footwear, available to approved wholesale accounts.`,
-        gated: true,
-      })),
-    });
-  }
-
-  if (brands.length > 0) {
-    groups.push({
-      heading: "Brands",
-      blurb: "Brand landing metadata.",
-      targets: brands.map((brand) => ({
-        type: "brand" as const,
-        key: brand.id,
-        label: brand.name,
-        path: `/catalogue?brand=${brand.id}`,
-        defaultTitle: `${brand.name} — Wholesale`,
-        defaultDescription: `${brand.name} footwear, wholesale only. Box-only ordering and trade terms for approved accounts.`,
-        gated: true,
-      })),
-    });
-  }
-
-  const overrideMap: Record<string, SeoEntityMeta> = {};
-  for (const [key, value] of overrides) overrideMap[key] = value;
-
   return (
     <div className="space-y-6">
       <p className="max-w-3xl text-sm text-ink-soft">
-        Metadata for everything that isn&rsquo;t an individual product. Leave a field blank to keep the
-        built-in default — it shows as placeholder text so you can always see what you&rsquo;d be
-        replacing. A dot next to a name means it has been customised.
+        Ο τίτλος και η περιγραφή που δείχνει η Google για κάθε σελίδα, ξεχωριστά σε κάθε γλώσσα. Άφησε ένα πεδίο
+        κενό για να μείνει το κείμενο της σελίδας. Η τελεία δίπλα σε μια σελίδα σημαίνει ότι έχει δικά σου κείμενα
+        σε αυτή τη γλώσσα.
       </p>
 
-      <EntitySeoEditor
-        groups={groups}
-        overrides={overrideMap}
-        canEdit={canEdit}
-        commerceIndexable={settings.commerceIndexable}
-        initialKey={page}
-      />
+      <EntitySeoEditor groups={groups} overrides={Object.fromEntries(overrides)} canEdit={canEdit} initialPath={page} />
     </div>
   );
 }

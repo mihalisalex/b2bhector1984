@@ -8,6 +8,7 @@ import { CartProvider } from "@/lib/cart-context";
 import { chargesGreekVat } from "@/lib/tax";
 import { ShopHeader } from "@/components/layout/ShopHeader";
 import { ShopFooter } from "@/components/layout/ShopFooter";
+import { withLocale } from "@/i18n/paths";
 import { getDictionary } from "@/i18n/getDictionary";
 import type { Locale } from "@/i18n/config";
 
@@ -22,7 +23,7 @@ export default async function ShopLayout({
   const { lang: rawLang } = await params;
   const lang = rawLang as Locale;
   const account = await getCurrentAccount();
-  if (!account) redirect("/login");
+  if (!account) redirect(withLocale(lang, "/login"));
 
   const [styles, hero, dict] = await Promise.all([getStorefrontStyles(), getHomepageHero(), getDictionary(lang)]);
   // Checkout-preview only (see catalog-context.tsx) — cheap at this catalog's size, and

@@ -142,44 +142,22 @@ export async function addOrder(accountId: string, order: Order): Promise<void> {
   await supabaseAdmin.from("order_status_history").insert({ order_id: order.id, status: order.status });
 
   if (order.lines.length === 0) return;
-  const baseRows = order.lines.map((line) => ({
-    order_id: order.id,
-    style_id: line.styleId,
-    colorway_id: toDbId(line.styleId, line.colorwayId),
-    box_type_id: line.boxTypeId,
-    qty: line.qty,
-    unit_price: line.unitPrice,
-  }));
-
-  // Unlike a read (select("*") just silently omits a column that doesn't
-  // exist yet), an INSERT naming an unknown column errors outright — so
-  // writing vat_rate/fulfillment/production_eta unconditionally would break
-  // every checkout the moment this shipped, not just degrade gracefully,
-  // until the migration that added them runs. Try with them first; if that's
-  // the specific reason it failed, fall back to the pre-migration shape so
-  // placing an order never breaks over a column a feature added.
   const { error: linesError } = await supabaseAdmin.from("order_lines").insert(
-    baseRows.map((row, i) => ({
-      ...row,
-      vat_rate: order.lines[i].vatRate,
-      fulfillment: order.lines[i].fulfillment,
-      production_eta: order.lines[i].productionEta ?? null,
+    order.lines.map((line) => ({
+      order_id: order.id,
+      style_id: line.styleId,
+      colorway_id: toDbId(line.styleId, line.colorwayId),
+      box_type_id: line.boxTypeId,
+      qty: line.qty,
+      unit_price: line.unitPrice,
+      vat_rate: line.vatRate,
+      fulfillment: line.fulfillment,
+      production_eta: line.productionEta ?? null,
     })),
   );
-
   if (linesError) {
-    const message = linesError.message;
-    const isMissingColumn = message.includes("schema cache") || message.includes("Could not find") || message.includes("column");
-    if (!isMissingColumn) {
-      await deleteOrphanOrder(order.id);
-      throw new Error(`order_lines: ${message}`);
-    }
-
-    const { error: fallbackError } = await supabaseAdmin.from("order_lines").insert(baseRows);
-    if (fallbackError) {
-      await deleteOrphanOrder(order.id);
-      throw new Error(`order_lines: ${fallbackError.message}`);
-    }
+    await deleteOrphanOrder(order.id);
+    throw new Error(`order_lines: ${linesError.message}`);
   }
 }
 
@@ -226,9 +204,6 @@ export async function listAllOrders(): Promise<AdminOrder[]> {
 const CANCELLABLE_FROM: Order["status"][] = ["submitted", "confirmed", "in_production"];
 
 /**
- * Shipping requires tracking info to already be saved (see OrderDetailsForm) — a real
- * carrier/tracking number, not a status flip with no way to actually track the box.
- *
  * Cancelling puts the order's stock back. Checkout takes `on_hand` at placement, and with
  * no cancelled state a proforma request that never went ahead held those boxes forever:
  * line edits could shrink it but never below one line. `cancelled` is terminal — reopening
@@ -239,16 +214,17 @@ export async function updateOrderStatus(
   orderId: string,
   status: Order["status"],
   actorAccountId: string | null = null,
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; changed?: boolean }> {
   const { data, error: fetchError } = await supabaseAdmin
     .from("orders")
-    .select("status, tracking_number, carrier")
+    .select("status")
     .eq("id", orderId)
     .limit(1);
   if (fetchError) throw new Error(`orders: ${fetchError.message}`);
   const row = data?.[0];
   if (!row) return { error: "Η παραγγελία δεν υπάρχει πια." };
-  if (row.status === status) return {};
+  // Not a change: callers email the buyer only when `changed` is set.
+  if (row.status === status) return { changed: false };
 
   if (row.status === "cancelled") {
     return { error: "Η παραγγελία ακυρώθηκε και δεν ανοίγει ξανά." };
@@ -260,26 +236,22 @@ export async function updateOrderStatus(
     if (!CANCELLABLE_FROM.includes(row.status)) {
       return { error: "Έχει ήδη φύγει με τη μεταφορική, οπότε δεν ακυρώνεται." };
     }
-    // Conditional on the status just read, so two simultaneous cancels can't both return
-    // the same stock: only the update that actually flips the row goes on to restore it.
-    const { data: flipped, error } = await supabaseAdmin
-      .from("orders")
-      .update({ status })
-      .eq("id", orderId)
-      .eq("status", row.status)
-      .select("id");
-    if (error) throw new Error(`orders: ${error.message}`);
-    if (!flipped?.length) return { error: "Η παραγγελία άλλαξε στο μεταξύ. Ανανέωσε τη σελίδα." };
-
-    await supabaseAdmin.from("order_status_history").insert({ order_id: orderId, status });
-    await restoreOrderStock(orderId, actorAccountId);
-    return {};
   }
 
-  const { error } = await supabaseAdmin.from("orders").update({ status }).eq("id", orderId);
+  // Conditional on the status just read, so a double press can't change it twice: only the
+  // update that actually flips the row goes on to return the stock and email the buyer.
+  const { data: flipped, error } = await supabaseAdmin
+    .from("orders")
+    .update({ status })
+    .eq("id", orderId)
+    .eq("status", row.status)
+    .select("id");
   if (error) throw new Error(`orders: ${error.message}`);
+  if (!flipped?.length) return { error: "Η παραγγελία άλλαξε στο μεταξύ. Ανανέωσε τη σελίδα." };
+
   await supabaseAdmin.from("order_status_history").insert({ order_id: orderId, status });
-  return {};
+  if (status === "cancelled") await restoreOrderStock(orderId, actorAccountId);
+  return { changed: true };
 }
 
 /** Puts every `"stock"` line of an order back on the shelf — `"production"` lines never took any. */

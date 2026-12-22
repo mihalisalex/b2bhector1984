@@ -9,7 +9,7 @@ import { recordRedirectHit, resolveRedirect } from "@/lib/redirectEngine";
 import { isGatedPath } from "@/lib/seoRoutes";
 // Import-safe for the same reason: config.ts is constants and a type guard with no imports,
 // and domains.ts adds only pure string functions over it.
-import { LOCALES, type Locale } from "@/i18n/config";
+import { LOCALE_HEADER, LOCALES, type Locale } from "@/i18n/config";
 import { defaultLocaleForHost, localesForHost, originForLocale } from "@/i18n/domains";
 // Constants and pure functions only, no imports — same reasoning as the two above.
 import { isPublicCacheable } from "@/lib/audience";
@@ -137,6 +137,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     const base = !request.cookies.has(SESSION_COOKIE) && isPublicCacheable(logicalPath) ? `/${locale}/public` : `/${locale}`;
     const url = request.nextUrl.clone();
     url.pathname = logicalPath === "/" ? base : `${base}${logicalPath}`;
+    if (request.method === "POST") {
+      const headers = new Headers(request.headers);
+      headers.set(LOCALE_HEADER, locale);
+      return NextResponse.rewrite(url, { request: { headers } });
+    }
     return NextResponse.rewrite(url);
   }
 

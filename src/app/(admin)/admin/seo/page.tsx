@@ -19,17 +19,6 @@ export default async function SeoOverviewPage() {
 
   return (
     <div className="space-y-8">
-      {!report.schemaReady && (
-        <div className="border border-ember bg-ember/5 px-4 py-3 text-sm text-ink">
-          <p className="font-semibold">The SEO schema migration hasn&rsquo;t been run yet.</p>
-          <p className="mt-1 text-ink-soft">
-            Run <code className="font-mono-tab">supabase/migrations/0025_seo_platform.sql</code> in the
-            Supabase SQL Editor. Until then, settings and redirects can&rsquo;t be saved, and the audit
-            below only reflects the fields that already existed.
-          </p>
-        </div>
-      )}
-
       <IndexingPolicyCard indexable={settings.commerceIndexable} robotsEnabled={settings.robotsEnabled} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

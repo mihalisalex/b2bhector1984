@@ -1,26 +1,5 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import type { Collection } from "@/lib/types";
-
-interface CollectionRow {
-  id: string;
-  name: string;
-  slug: string;
-  sort_order: number;
-}
-
-function mapCollection(row: CollectionRow): Collection {
-  return { id: row.id, name: row.name, slug: row.slug, sortOrder: row.sort_order };
-}
-
-export async function getAllCollections(): Promise<Collection[]> {
-  const { data, error } = await supabaseAdmin.from("collections").select("*").order("sort_order");
-  if (error) {
-    console.warn(`collections query failed (has migration 0013 been run?): ${error.message}`);
-    return [];
-  }
-  return (data ?? []).map(mapCollection);
-}
 
 /** styleId -> collectionIds, for a batch of styles. */
 export async function getCollectionIdsForStyles(styleIds: string[]): Promise<Record<string, string[]>> {

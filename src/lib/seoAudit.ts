@@ -1,9 +1,9 @@
 import "server-only";
-import { getSeoSettings, isSeoSchemaReady, type SeoSettings } from "@/lib/data/seoSettings";
+import { getSeoSettings, type SeoSettings } from "@/lib/data/seoSettings";
 import { getAllEntityMeta, type SeoEntityMeta } from "@/lib/data/seoEntityMeta";
 import { listRedirects, normalizePath, type SeoRedirect } from "@/lib/data/seoRedirects";
 import { listAllImagesWithContext } from "@/lib/data/styleImages";
-import { getAllStyles } from "@/lib/data/styles";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { PUBLIC_PAGES } from "@/lib/seoRoutes";
 import {
   DESCRIPTION_MAX,
@@ -14,6 +14,7 @@ import {
   generateProductDescription,
   generateProductTitle,
 } from "@/lib/seoAutogen";
+import { DEFAULT_LOCALE } from "@/i18n/config";
 import type { Style } from "@/lib/types";
 
 /**
@@ -87,8 +88,6 @@ export interface SeoAuditReport {
     redirects: number;
     redirectsDisabled: number;
   };
-  /** Present when the SEO schema migration hasn't been run — the UI shows a banner instead of a false all-clear. */
-  schemaReady: boolean;
 }
 
 const SEVERITY_WEIGHT: Record<IssueSeverity, number> = { critical: 25, warning: 10, notice: 3 };
@@ -394,13 +393,12 @@ function auditRedirects(redirects: SeoRedirect[], knownPaths: Set<string>): SeoI
 }
 
 export async function runSeoAudit(): Promise<SeoAuditReport> {
-  const [settings, styles, images, redirects, overrides, schemaReady] = await Promise.all([
+  const [settings, styles, images, redirects, overrides] = await Promise.all([
     getSeoSettings(),
-    getAllStyles(),
+    getAllStylesForAdmin(),
     listAllImagesWithContext(),
     listRedirects(),
     getAllEntityMeta(),
-    isSeoSchemaReady(),
   ]);
 
   const imagesByStyle = new Map<string, { altText: string }[]>();
@@ -446,11 +444,11 @@ export async function runSeoAudit(): Promise<SeoAuditReport> {
 
   const pageTitleEntries = PUBLIC_PAGES.map((page) => ({
     key: page.path,
-    value: overrides.get(`page:${page.path}`)?.seoTitle?.trim() || page.defaultTitle,
+    value: overrides.get(`page:${page.path}:${DEFAULT_LOCALE}`)?.seoTitle?.trim() || page.defaultTitle,
   }));
   const pageDescriptionEntries = PUBLIC_PAGES.map((page) => ({
     key: page.path,
-    value: overrides.get(`page:${page.path}`)?.metaDescription?.trim() || page.defaultDescription,
+    value: overrides.get(`page:${page.path}:${DEFAULT_LOCALE}`)?.metaDescription?.trim() || page.defaultDescription,
   }));
   const pageDuplicates = {
     titles: new Set(duplicatesOf(pageTitleEntries).keys()),
@@ -460,7 +458,7 @@ export async function runSeoAudit(): Promise<SeoAuditReport> {
   const productScores = styles.map((style) =>
     auditProduct(style, settings, { duplicateTitles, duplicateDescriptions, imagesByStyle }),
   );
-  const pageScores = PUBLIC_PAGES.map((page) => auditPage(page, overrides.get(`page:${page.path}`), pageDuplicates));
+  const pageScores = PUBLIC_PAGES.map((page) => auditPage(page, overrides.get(`page:${page.path}:${DEFAULT_LOCALE}`), pageDuplicates));
 
   const knownPaths = new Set<string>([
     ...PUBLIC_PAGES.map((page) => page.path),
@@ -492,6 +490,5 @@ export async function runSeoAudit(): Promise<SeoAuditReport> {
       redirects: redirects.length,
       redirectsDisabled: redirects.filter((redirect) => !redirect.enabled).length,
     },
-    schemaReady,
   };
 }

@@ -6,7 +6,7 @@ import { withLocale } from "@/i18n/paths";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
-import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
+import { boxLabel, getAvailableBoxTypes } from "@/lib/data/boxTypes";
 import { getUnitPrice, isOnSale, MAX_BACKORDER_QTY, validateMatrix } from "@/lib/pricing";
 import { useDelivery, useFormat } from "@/i18n/I18nProvider";
 import { TermsNote } from "@/components/product/TermsNote";
@@ -100,7 +100,7 @@ export function OrderableLinesheet({
                   dense
                 />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/product/${style.slug}`} className="font-medium text-ink hover:underline">
+                  <Link href={withLocale(locale, `/product/${style.slug}`)} className="font-medium text-ink hover:underline">
                     {style.name}
                   </Link>
                   <p className="font-mono-tab text-[11px] text-ink-soft">
@@ -132,7 +132,7 @@ export function OrderableLinesheet({
                     <div className="mt-2 flex flex-wrap gap-2">
                       {boxTypes.map((box) => (
                         <div key={box.id} className="flex flex-col items-center gap-1">
-                          <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{box.label}</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-soft">{boxLabel(dict, box)}</span>
                           <Stepper
                             value={qtyFor(style.id, colorway.id, box.id)}
                             onChange={(v) => setQty(style.id, colorway.id, box.id, v)}
@@ -201,7 +201,7 @@ export function OrderableLinesheet({
                               dense
                             />
                             <div className="min-w-0">
-                              <Link href={`/product/${style.slug}`} className="font-medium text-ink hover:underline">
+                              <Link href={withLocale(locale, `/product/${style.slug}`)} className="font-medium text-ink hover:underline">
                                 {style.name}
                               </Link>
                               <p className="font-mono-tab text-[11px] text-ink-soft">{style.styleNumber}</p>
@@ -254,7 +254,7 @@ export function OrderableLinesheet({
           <div className="mt-2 flex flex-col gap-1.5">
             {validations.map((v) => (
               <div key={v.style.id} className="flex items-center justify-between text-sm">
-                <Link href={`/product/${v.style.slug}`} className="text-ink hover:underline">
+                <Link href={withLocale(locale, `/product/${v.style.slug}`)} className="text-ink hover:underline">
                   {v.style.name}
                 </Link>
                 <span className="flex items-center gap-3">

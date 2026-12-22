@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getHomepageHero } from "@/lib/data/siteContent";
 import { chargesGreekVat } from "@/lib/tax";
 import { t } from "@/i18n/format";
@@ -40,21 +40,6 @@ import type { Metadata } from "next";
 import type { SalesRep } from "@/lib/types";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
-/**
- * Pre-migration fallback only.
- *
- * Slug redirects are now managed in the database (`seo_redirects`) and served by
- * `proxy.ts` before this page is ever reached — renaming a product's slug in the
- * admin SEO tab creates the 301 automatically. Migration 0025 seeds the one
- * entry below into that table, so on a migrated database this map is dead code
- * that never fires. It stays as a safety net for an unmigrated deployment.
- *
- * Do not add new entries here — use the redirect manager at /admin/seo/redirects.
- */
-const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
-  "riviera-loafer": "hector-boat-loafer", // HL-1001, corrected 2026-07-29 — was stale from an earlier product rename
-};
-
 export async function generateMetadata({
   params,
 }: {
@@ -77,7 +62,6 @@ export async function generateMetadata({
 export default async function ProductPage({ params }: { params: Promise<{ lang: string; audience?: string; slug: string }> }) {
   const { lang, audience, slug } = await params;
   const locale = lang as Locale;
-  if (LEGACY_SLUG_REDIRECTS[slug]) redirect(`/product/${LEGACY_SLUG_REDIRECTS[slug]}`);
   const style = await getStyleBySlug(slug);
   // A draft/archived product, or one with no colorways yet (every card/gallery below
   // assumes colorways[0] exists), should 404 rather than crash the page for anyone who

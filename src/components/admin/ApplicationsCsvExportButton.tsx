@@ -9,7 +9,7 @@ export function ApplicationsCsvExportButton({ applications }: { applications: Ap
     const header = ["Business", "Contact", "Email", "Status", "Submitted"];
     const rows = applications.map((a) => [a.businessName, a.contactName, a.email, a.status, formatDate(a.submittedAt)]);
     const csv = toCsv([header, ...rows]);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

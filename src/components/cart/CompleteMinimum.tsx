@@ -1,13 +1,12 @@
 "use client";
 
-import { useI18n } from "@/i18n/I18nProvider";
-import { TERMS_DISCOUNT } from "@/lib/pricing";
+import { useFormat, useI18n } from "@/i18n/I18nProvider";
+import { withLocale } from "@/i18n/paths";
 import { t } from "@/i18n/format";
 import Link from "next/link";
 import { useCart } from "@/lib/cart-context";
 import { useCatalog } from "@/lib/catalog-context";
-import { MIN_ORDER_PAIRS } from "@/lib/pricing";
-import { useFormat } from "@/i18n/I18nProvider";
+import { MIN_ORDER_PAIRS, TERMS_DISCOUNT } from "@/lib/pricing";
 import { suggestBoxesToCloseGap, type BoxOption } from "@/lib/orderMinimum";
 import { StylePlate } from "@/components/product/StylePlate";
 import { Button } from "@/components/ui/Button";
@@ -30,8 +29,10 @@ export function CompleteMinimum({
   totalPairs: number;
 }) {
   const { eur } = useFormat();
-  const d = useI18n().dict.dashboard;
-  const c = useI18n().dict.catalog;
+  const { locale, dict } = useI18n();
+  const d = dict.dashboard;
+  const c = dict.catalog;
+  const co = dict.checkout;
   const { addLines, lines, minOrderPairs: accountMinOrderPairs, terms } = useCart();
   const { productionLeadTimeDays } = useCatalog();
   const minimum = accountMinOrderPairs ?? MIN_ORDER_PAIRS;
@@ -79,11 +80,10 @@ export function CompleteMinimum({
           id="complete-minimum-heading"
           className="font-display text-sm font-bold uppercase tracking-tight text-ink"
         >
-          {shortfall} more {shortfall === 1 ? "pair" : "pairs"} to check out
+          {shortfall === 1 ? co.minimumTitleOne : t(co.minimumTitle, { count: shortfall })}
         </h2>
         <p className="mt-1 text-xs text-ink-soft">
-          Orders ship at a {minimum}-pair minimum, mixable across styles. These are sized to close
-          the gap — one tap adds a box.
+          {t(co.minimumBody, { min: minimum })}
         </p>
       </div>
 
@@ -105,13 +105,13 @@ export function CompleteMinimum({
                 />
                 <div className="min-w-0 flex-1">
                   <Link
-                    href={`/product/${option.slug}`}
+                    href={withLocale(locale, `/product/${option.slug}`)}
                     className="font-display block truncate text-sm font-bold uppercase text-ink hover:underline"
                   >
                     {option.styleName}
                   </Link>
                   <p className="truncate text-xs text-ink-soft">
-                    {option.colorwayName} · {option.boxLabel}
+                    {option.colorwayName} · {t(c.boxFilterOption, { pairs: option.pairs })}
                   </p>
                   <p className="mt-0.5 text-xs tabular-nums text-ink">
                     {eur(Math.round(option.unitPrice * (1 - TERMS_DISCOUNT[terms]) * 100) / 100 * option.pairs)}

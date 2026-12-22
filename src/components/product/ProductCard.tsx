@@ -7,6 +7,7 @@ import { backorderLabelFor, categoryLabel, getStyleImageUrl } from "@/lib/data/s
 import { getUnitPrice, isOnSale } from "@/lib/pricing";
 import { useFormat, useI18n } from "@/i18n/I18nProvider";
 import { t } from "@/i18n/format";
+import { withLocale } from "@/i18n/paths";
 import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
 import { VatSuffix } from "@/components/ui/VatSuffix";
 import type { Style } from "@/lib/types";
@@ -76,7 +77,7 @@ export function ProductCard({
   images?: StyleImage[];
 }) {
   const { eur } = useFormat();
-  const { dict } = useI18n();
+  const { locale, dict } = useI18n();
   // The buyer's chosen payment terms (Net 60 outside a cart, where no price shows anyway).
   const buyerTerms = useBuyerTerms();
   const dictCatalog = dict.catalog;
@@ -109,7 +110,7 @@ export function ProductCard({
   return (
     <div className="group flex flex-col">
       <div className="relative overflow-hidden bg-transparent">
-        <Link href={`/product/${style.slug}`} tabIndex={-1} aria-hidden className="block">
+        <Link href={withLocale(locale, `/product/${style.slug}`)} tabIndex={-1} aria-hidden className="block">
           {/* Square: the shoe is as wide as ever, but the photos' empty top third is cropped
               away (more than half of the old 4:5 frame was bare background), so a whole shoe
               and its price fit on a laptop's first screen. */}
@@ -157,7 +158,7 @@ export function ProductCard({
               boots" set in display capitals ran to three lines and was slow to scan across a
               grid. The display face stays for page headings. */}
           <h3 className="text-base leading-snug text-ink">
-            <Link href={`/product/${style.slug}`} className="transition-opacity duration-300 hover:opacity-60">
+            <Link href={withLocale(locale, `/product/${style.slug}`)} className="transition-opacity duration-300 hover:opacity-60">
               {styleTitle(style)}
             </Link>
           </h3>

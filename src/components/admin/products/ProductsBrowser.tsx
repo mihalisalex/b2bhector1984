@@ -92,11 +92,11 @@ export function ProductsBrowser({ items, closedSeasons }: { items: ProductRow[];
   function exportCsv() {
     const header = [
       "SKU", "Name", "Category", "Brand", "Supplier", "Price", "Sale Price", "Cost Price", "Margin %",
-      "Stock", "Reserved", "Status", "Featured", "Created", "Updated",
+      "Stock", "Reserved", "Status", "Featured", "Created",
     ];
     const rows = items.map((p) => [
       p.styleNumber, p.name, p.category, p.brandName, p.supplierName ?? "", p.basePrice, p.salePrice ?? "", p.costPrice,
-      p.marginPct, p.onHand, p.reserved, p.derivedStatus, p.featured ? "Yes" : "No", formatDate(p.createdAt), formatDate(p.createdAt),
+      p.marginPct, p.onHand, p.reserved, p.derivedStatus, p.featured ? "Yes" : "No", formatDate(p.createdAt),
     ]);
     download(toCsv([header, ...rows]), "hector-footwear-products.csv");
   }

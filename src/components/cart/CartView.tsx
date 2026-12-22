@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useCart } from "@/lib/cart-context";
 import { useCatalog } from "@/lib/catalog-context";
-import { getBoxType } from "@/lib/data/boxTypes";
+import { boxLabel, getBoxType } from "@/lib/data/boxTypes";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { getOrderMinimumError, MAX_BACKORDER_QTY, validateMatrix } from "@/lib/pricing";
 import { useFormat, useI18n } from "@/i18n/I18nProvider";
@@ -68,13 +68,17 @@ export function CartView({
     const max = allowBackorder ? MAX_BACKORDER_QTY : onHand;
     const overStock = qty > max;
     const willBeProduction = allowBackorder && qty > onHand;
+    const inStock = t(dict.dashboard.inStockCount, { count: onHand });
+    const produced = t(style?.backorderMode === "pre_order" ? dict.catalog.preOrderShips : dict.catalog.madeToOrderShips, {
+      days: productionLeadTimeDays,
+    });
     const label = overStock
-      ? `Only ${onHand} available — reduce quantity`
+      ? t(c.onlyAvailable, { count: onHand })
       : willBeProduction
-        ? style?.backorderMode === "pre_order"
-          ? `${onHand} in stock · rest is pre-order, ships upon arrangement`
-          : `${onHand} in stock · rest ships in ~${productionLeadTimeDays} days`
-        : `${onHand} available`;
+        ? onHand > 0
+          ? `${inStock} · ${produced}`
+          : produced
+        : inStock;
     return { onHand, max, overStock, willBeProduction, label };
   }
 
@@ -123,7 +127,7 @@ export function CartView({
     <div className="mx-auto max-w-[1100px] px-6 py-8 pb-28 lg:px-10 lg:pb-8">
       <div className="flex items-center justify-between border-b border-stone-300 pb-6">
         <h1 className="font-display text-2xl font-bold uppercase tracking-tight text-ink">
-          Cart
+          {dict.dashboard.cart}
         </h1>
         <div className="flex items-center gap-4">
           <TextAction
@@ -134,8 +138,8 @@ export function CartView({
           >
             {c.emptyCart}
           </TextAction>
-          <TextActionLink href="/catalogue" tone="neutral">
-            ← Continue shopping
+          <TextActionLink href={withLocale(locale, "/catalogue")} tone="neutral">
+            {c.continueShopping}
           </TextActionLink>
         </div>
       </div>
@@ -157,7 +161,7 @@ export function CartView({
               return (
                 <li key={styleId} className="flex items-center justify-between gap-3 border-t border-ember/20 pt-2">
                   <span className="text-xs text-ink-soft">
-                    <span className="font-mono-tab text-ink">{styleId}</span> · {pairs} pair{pairs === 1 ? "" : "s"}
+                    <span className="font-mono-tab text-ink">{styleId}</span> · {t(c.pairsCount, { count: pairs })}
                   </span>
                   <TextAction tone="danger" onClick={() => removeStyle(styleId)}>
                     {dict.dashboard.remove}
@@ -192,7 +196,7 @@ export function CartView({
                   className="h-16 w-20 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/product/${style.slug}`} className="font-display text-base font-bold uppercase text-ink hover:underline">
+                  <Link href={withLocale(locale, `/product/${style.slug}`)} className="font-display text-base font-bold uppercase text-ink hover:underline">
                     {style.name}
                   </Link>
                   <p className="font-mono-tab text-xs text-ink-soft">{style.styleNumber}</p>
@@ -214,7 +218,7 @@ export function CartView({
                       <div className="min-w-0 flex-1">
                         <p className="text-ink">{colorway?.name ?? l.colorwayId}</p>
                         <p className="font-mono-tab text-xs text-ink-soft">
-                          {box.label} · {t(c.pairsCount, { count: l.qty * box.totalPairs })}
+                          {boxLabel(dict, box)} · {t(c.pairsCount, { count: l.qty * box.totalPairs })}
                         </p>
                         <p className={cn("text-[11px]", overStock ? "font-medium text-ember" : willBeProduction ? "text-ink" : "text-ink-soft")}>
                           {label}
@@ -235,7 +239,7 @@ export function CartView({
                           max={max}
                           value={l.qty}
                           onChange={(e) => setLineQty(styleId, l.colorwayId, l.boxTypeId, clamp(styleId, l.colorwayId, l.boxTypeId, Number(e.target.value)))}
-                          aria-label={`${colorway?.name ?? c.colorway} ${box.label} quantity`}
+                          aria-label={t(dict.dashboard.boxQtyAria, { name: style.name, colour: colorway?.name ?? "" })}
                           className="font-mono-tab w-12 border-x border-stone-300 bg-white px-1 py-1 text-center text-sm outline-none focus-visible:border-signal"
                         />
                         <button
@@ -251,7 +255,7 @@ export function CartView({
                       <button
                         type="button"
                         onClick={() => setLineQty(styleId, l.colorwayId, l.boxTypeId, 0)}
-                        aria-label={`Remove ${colorway?.name ?? "line"} from cart`}
+                        aria-label={t(c.removeLineAria, { name: `${style.name} ${colorway?.name ?? ""}`.trim() })}
                         className="shrink-0 px-1 text-ink-soft hover:text-ember"
                       >
                         ✕
@@ -267,8 +271,8 @@ export function CartView({
                   <thead>
                     <tr className="border-b border-stone-200 text-left text-[11px] uppercase tracking-wide text-ink-soft">
                       <th className="px-4 py-2 font-semibold">{c.colorway}</th>
-                      <th className="px-2 py-2 font-semibold">Box</th>
-                      <th className="px-2 py-2 text-right font-semibold">Qty</th>
+                      <th className="px-2 py-2 font-semibold">{dict.dashboard.thBox}</th>
+                      <th className="px-2 py-2 text-right font-semibold">{dict.orderDetail.thQty}</th>
                       <th className="px-4 py-2 text-right font-semibold">{c.pairs}</th>
                       <th className="w-10 px-2 py-2" />
                     </tr>
@@ -281,7 +285,7 @@ export function CartView({
                       return (
                         <tr key={`${l.colorwayId}-${l.boxTypeId}`} className="border-b border-stone-100 last:border-b-0">
                           <td className="px-4 py-2 text-ink">{colorway?.name ?? l.colorwayId}</td>
-                          <td className="font-mono-tab px-2 py-2 text-ink-soft">{box.label}</td>
+                          <td className="font-mono-tab px-2 py-2 text-ink-soft">{boxLabel(dict, box)}</td>
                           <td className="px-2 py-2 text-right">
                             <div className="ml-auto flex w-fit items-center overflow-hidden border border-stone-300">
                               <button
@@ -300,7 +304,7 @@ export function CartView({
                                 onChange={(e) =>
                                   setLineQty(styleId, l.colorwayId, l.boxTypeId, clamp(styleId, l.colorwayId, l.boxTypeId, Number(e.target.value)))
                                 }
-                                aria-label={`${colorway?.name ?? c.colorway} ${box.label} quantity`}
+                                aria-label={t(dict.dashboard.boxQtyAria, { name: style.name, colour: colorway?.name ?? "" })}
                                 className="font-mono-tab w-12 border-x border-stone-300 bg-white px-1 py-1 text-center text-sm outline-none focus-visible:border-signal"
                               />
                               <button
@@ -322,7 +326,7 @@ export function CartView({
                             <button
                               type="button"
                               onClick={() => setLineQty(styleId, l.colorwayId, l.boxTypeId, 0)}
-                              aria-label={`Remove ${colorway?.name ?? "line"} from cart`}
+                              aria-label={t(c.removeLineAria, { name: `${style.name} ${colorway?.name ?? ""}`.trim() })}
                               className="text-ink-soft hover:text-ember"
                             >
                               ✕
@@ -361,7 +365,7 @@ export function CartView({
         </div>
         {cartVatTotal > 0 && (
           <p className="text-right text-xs text-ink-soft">
-            + VAT {eur(cartVatTotal)} = {eur(cartGrandTotal)}
+            {dict.tax.vatSuffix} {eur(cartVatTotal)} = {eur(cartGrandTotal)}
           </p>
         )}
         <p className="text-right text-xs text-ink-soft">{t(c.pairsInCart, { count: grandTotalPairs })}</p>
@@ -381,7 +385,7 @@ export function CartView({
               {dict.dashboard.proceedToCheckout}
             </Button>
           ) : (
-            <LinkButton href="/checkout" size="lg">
+            <LinkButton href={withLocale(locale, "/checkout")} size="lg">
               {dict.dashboard.proceedToCheckout}
             </LinkButton>
           )}
@@ -400,7 +404,7 @@ export function CartView({
               {dict.dashboard.checkout}
             </Button>
           ) : (
-            <LinkButton href="/checkout" className="shrink-0">
+            <LinkButton href={withLocale(locale, "/checkout")} className="shrink-0">
               {dict.dashboard.checkout}
             </LinkButton>
           )}

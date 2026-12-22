@@ -12,7 +12,7 @@ import type { Category } from "@/lib/types";
  * Every claim here is checked against the data or confirmed by the owner (Hector makes its
  * own shoes — confirmed 2026-09-24; production location deliberately not stated):
  *  - box format is fixed per style, never chosen: 8 pairs (EU 40–44) or 10 pairs (EU 40–45),
- *    and the product page says which (see scripts/fixBoxSizeClaims.ts for why this matters);
+ *    and the product page says which;
  *  - the minimum is per account, in pairs, across the whole order — styles can be mixed;
  *  - availability is pre-order or made to order, as set per style;
  *  - prices are shown to approved, signed-in accounts only.

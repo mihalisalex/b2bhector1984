@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { getAllStyles } from "@/lib/data/styles";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { createBrand, getAllBrands } from "@/lib/data/brands";
 import { sanitizeProductDescription } from "@/lib/sanitizeHtml";
 import type { Category, Gender, StyleSeason } from "@/lib/types";
@@ -71,7 +71,7 @@ export interface ImportRowPreview {
  * anything. Used for the import wizard's preview step, so a style-number typo colliding
  * with an existing SKU is visible before commit, not discovered after. */
 export async function validateImportRows(rows: ImportRow[]): Promise<ImportRowPreview[]> {
-  const existing = await getAllStyles();
+  const existing = await getAllStylesForAdmin();
   const byStyleNumber = new Map(existing.map((s) => [s.styleNumber, s]));
   return rows.map((row, i) => {
     const match = byStyleNumber.get(row.styleNumber?.trim() ?? "");
@@ -90,7 +90,7 @@ export async function validateImportRows(rows: ImportRow[]): Promise<ImportRowPr
  * Rows that fail validation are skipped and reported, not partially applied.
  */
 export async function importProductRows(rows: ImportRow[]): Promise<ImportRowResult[]> {
-  const existing = await getAllStyles();
+  const existing = await getAllStylesForAdmin();
   const byStyleNumber = new Map(existing.map((s) => [s.styleNumber, s]));
   const brands = await getAllBrands();
   const brandByName = new Map(brands.map((b) => [b.name.toLowerCase(), b.id]));

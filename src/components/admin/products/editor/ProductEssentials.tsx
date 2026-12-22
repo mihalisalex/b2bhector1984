@@ -114,13 +114,13 @@ export function ProductEssentials({ style, canEdit, canPrice }: { style: Style; 
           <Copy
             title="Ελληνικά"
             suffix="El"
-            values={{ tagline: style.taglineEl ?? "", description: style.descriptionEl ?? "", features: style.featuresEl ?? [], materials: style.materialsEl ?? [] }}
+            values={{ tagline: style.taglineEl ?? "", description: style.descriptionEl ?? "", features: style.featuresEl ?? [], materials: style.materialsEl ?? [], lastNote: style.lastNoteEl ?? "" }}
             disabled={!canEdit}
           />
           <Copy
             title="Αγγλικά"
             suffix=""
-            values={{ tagline: style.tagline, description: style.description, features: style.features, materials: style.materials }}
+            values={{ tagline: style.tagline, description: style.description, features: style.features, materials: style.materials, lastNote: style.lastNote }}
             disabled={!canEdit}
           />
         </div>
@@ -181,7 +181,7 @@ function Copy({
 }: {
   title: string;
   suffix: "" | "El";
-  values: { tagline: string; description: string; features: string[]; materials: string[] };
+  values: { tagline: string; description: string; features: string[]; materials: string[]; lastNote: string };
   disabled: boolean;
 }) {
   return (
@@ -194,6 +194,7 @@ function Copy({
       </div>
       <TextAreaField label="Χαρακτηριστικά (ένα σε κάθε γραμμή)" name={`features${suffix}`} defaultValue={values.features.join("\n")} rows={4} disabled={disabled} />
       <TextField label="Υλικά (με κόμμα)" name={`materials${suffix}`} defaultValue={values.materials.join(", ")} disabled={disabled} />
+      <TextAreaField label="Σχόλιο εκπροσώπου (φαίνεται στη σελίδα του προϊόντος)" name={`lastNote${suffix}`} defaultValue={values.lastNote} rows={2} disabled={disabled} />
     </div>
   );
 }

@@ -30,9 +30,9 @@ export function InviteShopForm({
 
   return (
     <div className="grid gap-5">
-      {state.success && state.link && (
+      {state.link && (
         <div className="grid gap-3 border border-positive/40 bg-positive-100 p-4 text-sm text-ink" role="status">
-          <p className="font-semibold text-positive">{state.success}</p>
+          {state.success && <p className="font-semibold text-positive">{state.success}</p>}
           <p className="break-all text-xs text-ink-soft">{state.link}</p>
           <div className="flex flex-wrap gap-2">
             {state.whatsappLink && (

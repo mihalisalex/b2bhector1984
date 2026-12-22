@@ -1,82 +1,77 @@
 "use client";
 
 import { keepFields } from "@/lib/keepFields";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { resetEntityMetaAction, updateEntityMetaAction } from "@/lib/seoActions";
 import { useToastResult } from "@/components/ui/ToastProvider";
 import { SelectField, TextAreaField, TextField } from "@/components/admin/products/editor/FormField";
 import { SerpPreview, SocialPreview } from "@/components/admin/seo/SeoPreviews";
 import type { FormState } from "@/lib/actions";
-import type { SeoEntityMeta, SeoEntityType } from "@/lib/data/seoEntityMeta";
+import { LOCALE_NAME, type Locale } from "@/i18n/config";
+import type { SeoEntityMeta } from "@/lib/data/seoEntityMeta";
 
 const initialState: FormState = {};
 
+type Defaults = { title: string; description: string };
+
 export interface EntityTarget {
-  type: SeoEntityType;
-  key: string;
-  label: string;
   path: string;
-  /** What ships when no override is set — shown as placeholder text, not as a value. */
-  defaultTitle: string;
-  defaultDescription: string;
-  /** Gated entities can't be indexed while the catalogue is private. */
-  gated: boolean;
+  label: string;
+  /** What ships when no override is set, where known — shown as placeholder text, not as a value. */
+  defaults: Partial<Record<Locale, Defaults>>;
 }
 
 export interface EntityGroup {
   heading: string;
-  blurb: string;
   targets: EntityTarget[];
 }
+
+/** Greek first: it is the main site. */
+const LANGUAGES: Locale[] = ["el", "en", "de", "fr"];
 
 export function EntitySeoEditor({
   groups,
   overrides,
   canEdit,
-  commerceIndexable,
-  initialKey,
+  initialPath,
 }: {
   groups: EntityGroup[];
+  /** Keyed `page:path:locale`. */
   overrides: Record<string, SeoEntityMeta>;
   canEdit: boolean;
-  commerceIndexable: boolean;
-  initialKey?: string;
+  initialPath?: string;
 }) {
-  const allTargets = useMemo(() => groups.flatMap((group) => group.targets), [groups]);
-  const [activeKey, setActiveKey] = useState(() => {
-    const match = allTargets.find((target) => target.path === initialKey || target.key === initialKey);
-    return match ? `${match.type}:${match.key}` : `${allTargets[0]?.type}:${allTargets[0]?.key}`;
-  });
-
-  const active = allTargets.find((target) => `${target.type}:${target.key}` === activeKey) ?? allTargets[0];
-  if (!active) return <p className="text-sm text-ink-soft">Τίποτα ακόμα.</p>;
+  const allTargets = groups.flatMap((group) => group.targets);
+  const [activePath, setActivePath] = useState(initialPath);
+  const [locale, setLocale] = useState<Locale>("el");
+  const active = allTargets.find((target) => target.path === activePath) ?? allTargets[0];
+  const overrideFor = (path: string) => overrides[`page:${path}:${locale}`];
+  const override = overrideFor(active.path);
 
   return (
     <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-      <nav className="space-y-6" aria-label="SEO targets">
+      <nav className="space-y-6" aria-label="Σελίδες">
         {groups.map((group) => (
           <div key={group.heading}>
             <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{group.heading}</h2>
-            <p className="mt-1 text-xs text-ink-soft">{group.blurb}</p>
             <ul className="mt-2 space-y-0.5">
               {group.targets.map((target) => {
-                const key = `${target.type}:${target.key}`;
-                const customised = Boolean(overrides[key]);
+                const current = target === active;
                 return (
-                  <li key={key}>
+                  <li key={target.path}>
                     <button
                       type="button"
-                      onClick={() => setActiveKey(key)}
-                      aria-current={key === activeKey ? "true" : undefined}
+                      onClick={() => setActivePath(target.path)}
+                      aria-current={current ? "true" : undefined}
                       className={`flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-sm transition-colors ${
-                        key === activeKey ? "bg-ink text-white" : "text-ink hover:bg-stone-100"
+                        current ? "bg-ink text-white" : "text-ink hover:bg-stone-100"
                       }`}
                     >
                       <span className="truncate">{target.label}</span>
-                      {customised && (
+                      {overrideFor(target.path) && (
                         <span
-                          title="Has custom SEO"
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${key === activeKey ? "bg-white" : "bg-signal"}`}
+                          title="Έχει δικά σου κείμενα"
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${current ? "bg-white" : "bg-signal"}`}
                         />
                       )}
                     </button>
@@ -88,29 +83,40 @@ export function EntitySeoEditor({
         ))}
       </nav>
 
-      <EntityForm
-        key={`${active.type}:${active.key}`}
-        target={active}
-        override={overrides[`${active.type}:${active.key}`]}
-        canEdit={canEdit}
-        commerceIndexable={commerceIndexable}
-      />
+      <div>
+        <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Γλώσσα">
+          {LANGUAGES.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLocale(l)}
+              aria-pressed={l === locale}
+              className={`border px-3 py-1.5 text-sm ${l === locale ? "border-ink bg-ink text-white" : "border-stone-300 bg-white text-ink hover:border-ink"}`}
+            >
+              {LOCALE_NAME[l]}
+            </button>
+          ))}
+        </div>
+        {/* Remounted per page and language, and after a reset, so no field keeps the previous one's text. */}
+        <EntityForm key={`${active.path}:${locale}:${override ? "own" : "default"}`} target={active} locale={locale} override={override} canEdit={canEdit} />
+      </div>
     </div>
   );
 }
 
 function EntityForm({
   target,
+  locale,
   override,
   canEdit,
-  commerceIndexable,
 }: {
   target: EntityTarget;
+  locale: Locale;
   override?: SeoEntityMeta;
   canEdit: boolean;
-  commerceIndexable: boolean;
 }) {
-  const action = updateEntityMetaAction.bind(null, target.type, target.key);
+  const defaults = target.defaults[locale];
+  const action = updateEntityMetaAction.bind(null, "page", target.path, locale);
   const [state, formAction, isPending] = useActionState(action, initialState);
   const showResult = useToastResult();
   useEffect(() => {
@@ -123,19 +129,14 @@ function EntityForm({
   const [description, setDescription] = useState(override?.metaDescription ?? "");
   const [ogImage, setOgImage] = useState(override?.ogImageUrl ?? "");
 
-  const effectiveTitle = title.trim() || target.defaultTitle;
-  const effectiveDescription = description.trim() || target.defaultDescription;
+  const effectiveTitle = title.trim() || defaults?.title || target.label;
+  const effectiveDescription = description.trim() || defaults?.description || "Η περιγραφή που έχει ήδη η σελίδα.";
 
   return (
     <form onSubmit={keepFields(formAction)} className="max-w-3xl space-y-5">
       <header className="border-b border-stone-300 pb-4">
         <h2 className="font-display text-lg font-bold uppercase tracking-tight text-ink">{target.label}</h2>
         <p className="mt-1 font-mono-tab text-xs text-ink-soft">{target.path}</p>
-        {target.gated && !commerceIndexable && (
-          <p className="mt-2 border border-stone-300 bg-stone-50 px-3 py-2 text-xs text-ink-soft">
-            Η σελίδα είναι πίσω από τη σύνδεση και <strong>δεν εμφανίζεται στις αναζητήσεις</strong>, γιατί ο κατάλογος είναι ιδιωτικός. Τα πεδία καθορίζουν μόνο την προεπισκόπηση όταν στέλνεις το link.
-          </p>
-        )}
       </header>
 
       <div>
@@ -147,7 +148,7 @@ function EntityForm({
           name="seoTitle"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder={target.defaultTitle}
+          placeholder={defaults?.title}
           disabled={!canEdit}
           className="w-full border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal disabled:bg-stone-100"
         />
@@ -169,7 +170,7 @@ function EntityForm({
           rows={3}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          placeholder={target.defaultDescription}
+          placeholder={defaults?.description}
           disabled={!canEdit}
           className="w-full border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus-visible:border-signal disabled:bg-stone-100"
         />
@@ -262,26 +263,27 @@ function EntityForm({
           >
             {isPending ? "Αποθήκευση…" : "Αποθήκευση"}
           </button>
-          {override && <ResetButton type={target.type} entityKey={target.key} label={target.label} />}
+          {override && <ResetButton path={target.path} locale={locale} label={target.label} />}
         </div>
       )}
     </form>
   );
 }
 
-function ResetButton({ type, entityKey, label }: { type: SeoEntityType; entityKey: string; label: string }) {
+/** A plain button, not a form: it sits inside the editor's own form. */
+function ResetButton({ path, locale, label }: { path: string; locale: Locale; label: string }) {
+  const [isPending, startTransition] = useTransition();
   return (
-    <form
-      action={resetEntityMetaAction.bind(null, type, entityKey)}
-      onSubmit={(event) => {
-        if (!window.confirm(`Clear the custom SEO for "${label}" and go back to the built-in defaults?`)) {
-          event.preventDefault();
-        }
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={() => {
+        if (!window.confirm(`Να σβηστούν τα δικά σου κείμενα SEO για «${label}» (${LOCALE_NAME[locale]});`)) return;
+        startTransition(() => resetEntityMetaAction("page", path, locale));
       }}
+      className="text-xs text-ember underline underline-offset-2 disabled:opacity-50"
     >
-      <button type="submit" className="text-xs text-ember underline underline-offset-2">
-        Επαναφορά
-      </button>
-    </form>
+      Επαναφορά
+    </button>
   );
 }

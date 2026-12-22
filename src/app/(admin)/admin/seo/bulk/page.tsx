@@ -1,12 +1,12 @@
 import { getCurrentAccount } from "@/lib/session";
 import { hasPermission } from "@/lib/data/permissions";
-import { getAllStyles } from "@/lib/data/styles";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { getSeoSettings } from "@/lib/data/seoSettings";
 import { generateProductDescription, generateProductTitle } from "@/lib/seoAutogen";
 import { BulkSeoTools, type BulkProductRow } from "@/components/admin/seo/BulkSeoTools";
 
 export default async function SeoBulkPage() {
-  const [styles, settings, account] = await Promise.all([getAllStyles(), getSeoSettings(), getCurrentAccount()]);
+  const [styles, settings, account] = await Promise.all([getAllStylesForAdmin(), getSeoSettings(), getCurrentAccount()]);
   const canEdit = await hasPermission(account?.adminRole, "products.seo");
 
   // Each row carries the *effective* value — the admin's own text when set,

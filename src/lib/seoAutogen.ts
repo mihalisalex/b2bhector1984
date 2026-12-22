@@ -182,17 +182,6 @@ export function slugifyForSeo(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export interface Resolved {
-  value: string;
-  /** `manual` when an admin typed it, `auto` when this module generated it. */
-  source: "manual" | "auto";
-}
-
-export function resolveWithSource(manual: string | undefined, generated: string): Resolved {
-  const trimmed = manual?.trim();
-  return trimmed ? { value: trimmed, source: "manual" } : { value: generated, source: "auto" };
-}
-
 /**
  * Length grading for the admin's field meters. "warn" means it still works but
  * Google is likely to truncate or ignore it; "bad" means it's outright missing.

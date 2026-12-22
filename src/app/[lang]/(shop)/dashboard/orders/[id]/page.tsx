@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/session";
 import { getOrderById, getOrderStatusHistory } from "@/lib/runtimeOrders";
 import { getStyleById } from "@/lib/data/styles";
-import { getBoxType } from "@/lib/data/boxTypes";
+import { boxLabel, getBoxType } from "@/lib/data/boxTypes";
 import { formatEUR, summarizeOrder } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
 import { StatusBadge, buyerStatusLabel } from "@/components/ui/StatusBadge";
@@ -58,7 +58,7 @@ export default async function OrderDetailPage({
 
   return (
     <div className="mx-auto max-w-[1000px] px-6 py-8 lg:px-10">
-      {justPlaced === "1" && <ClearCartOnMount />}
+      {justPlaced === "1" && <ClearCartOnMount orderId={order.id} />}
 
       <nav className="mb-6 text-xs text-ink-soft print:hidden">
         <Link href={withLocale(locale, "/dashboard")} className="hover:text-ink">{o.dashboard}</Link> / {order.id}
@@ -142,7 +142,7 @@ export default async function OrderDetailPage({
                 <tr key={i} className="border-b border-stone-200 last:border-b-0">
                   <td className="px-4 py-2 text-ink">{style?.name ?? line.styleId}</td>
                   <td className="px-3 py-2 text-ink-soft">{colorway?.name ?? line.colorwayId}</td>
-                  <td className="font-mono-tab px-3 py-2 text-ink-soft">{box.label}</td>
+                  <td className="font-mono-tab px-3 py-2 text-ink-soft">{boxLabel(dict, box)}</td>
                   <td className="font-mono-tab px-3 py-2 text-right tabular-nums text-ink">{line.qty}</td>
                   <td className="px-3 py-2 text-right tabular-nums text-ink-soft">{formatEUR(line.unitPrice, locale)}</td>
                   <td className="px-4 py-2 text-right font-semibold tabular-nums text-ink">

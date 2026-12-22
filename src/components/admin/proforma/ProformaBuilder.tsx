@@ -191,6 +191,12 @@ export function ProformaBuilder({
           lines: lines.map(({ styleId, colorwayId, boxTypeId, qty }) => ({ styleId, colorwayId, boxTypeId, qty })),
         }),
       });
+      if (res.status === 502) {
+        const { reference, saved } = (await res.json()) as { reference: string; saved: boolean };
+        setSavedId(saved ? reference : "");
+        setError("Το email δεν στάλθηκε. Δοκίμασε ξανά ή κατέβασε το PDF.");
+        return;
+      }
       if (!res.ok) {
         setError("Το προτιμολόγιο δεν δημιουργήθηκε. Δοκίμασε ξανά.");
         return;

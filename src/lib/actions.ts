@@ -39,6 +39,7 @@ import { hashPassword, verifyPassword } from "@/lib/passwords";
 import { MIN_PASSWORD_LENGTH } from "@/lib/passwordPolicy";
 import { formatEUR, getOrderMinimumError, getUnitPrice, MAX_BACKORDER_QTY, summarizeOrder, TERMS_LABEL, validateMatrix } from "@/lib/pricing";
 import { createSavedAssortment, deleteSavedAssortment as deleteSavedAssortmentData } from "@/lib/data/assortments";
+import { saveCart } from "@/lib/data/cart";
 import { addFavorite, removeFavorite } from "@/lib/data/favorites";
 import { decrementInventoryForOrder, restoreInventoryForLines, type StockLine } from "@/lib/data/inventory";
 import { getAvailableBoxTypes, getBoxType } from "@/lib/data/boxTypes";
@@ -59,8 +60,9 @@ import {
   textToHtml,
 } from "@/lib/emailTemplates";
 import { SITE_URL } from "@/lib/siteUrl";
-import { SUPPORT_EMAIL } from "@/lib/contact";
+import { isEmail, SUPPORT_EMAIL } from "@/lib/contact";
 import { getRequestLocale, getLocaleForAccount } from "@/i18n/requestLocale";
+import { urlForLocale } from "@/i18n/domains";
 import { getDictionary } from "@/i18n/getDictionary";
 import { t } from "@/i18n/format";
 import type { Application, BoxTypeId, CreditTerms, Order, OrderLine, SavedAssortmentLine } from "@/lib/types";
@@ -176,10 +178,10 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
     const account = await getAccountByEmail(email);
     if (account && account.status === "active") {
       const token = await createPasswordResetToken(account.id);
-      const resetUrl = `${SITE_URL}/reset-password/${token}`;
       // The recipient's own language, not the domain the request came from — someone can
       // request a reset from any device, and the mail belongs to their account.
       const locale = await getLocaleForAccount(account.locale);
+      const resetUrl = urlForLocale(locale, `/reset-password/${token}`);
       const e = (await getDictionary(locale)).email;
       const subject = e.passwordResetSubject;
       await sendEmail({
@@ -253,34 +255,37 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
     "city",
   ];
   const m = await messages();
-  for (const field of required) {
-    if (!String(formData.get(field) ?? "").trim()) {
+  const field = (name: string) => String(formData.get(name) ?? "").trim();
+  for (const name of required) {
+    if (!field(name)) {
       return { error: m.requiredFieldsMissing };
     }
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(formData.get("email") ?? "").trim())) {
+  if (!isEmail(field("email"))) {
     return { error: m.invalidEmail };
   }
-  const country = String(formData.get("country") ?? "").trim().toUpperCase();
+  const country = field("country").toUpperCase();
   if (!isKnownCountry(country)) return { error: m.requiredFieldsMissing };
   // A second submission from the same address used to add a duplicate row to the review
   // queue. Say we already have it instead.
-  if (await hasOpenApplication(String(formData.get("email")))) {
+  if (await hasOpenApplication(field("email"))) {
     return { error: m.applicationAlreadyReceived };
   }
 
   // The form asks for the seven things needed to approve a shop. Its street address is asked
   // for at the first checkout (see placeOrder), so those columns start empty, the same as an
   // invited shop's. storeLocation is what the dashboard and the language heuristic read.
-  const city = String(formData.get("city")).trim();
+  const city = field("city");
   const storeLocation = [city, country === "GR" ? "" : country].filter(Boolean).join(", ");
 
+  // No account exists yet: the site they applied on is the language to answer in.
+  const applyLocale = await getRequestLocale();
   const application: Omit<Application, "id" | "status" | "submittedAt" | "repId" | "priceMultiplier"> = {
-    businessName: String(formData.get("businessName")),
-    contactName: String(formData.get("contactName")),
-    email: String(formData.get("email")),
-    phone: String(formData.get("phone")),
-    resaleCertId: String(formData.get("resaleCertId")),
+    businessName: field("businessName"),
+    contactName: field("contactName"),
+    email: field("email").toLowerCase(),
+    phone: field("phone"),
+    resaleCertId: field("resaleCertId"),
     businessType: "",
     storeLocation,
     addressLine1: "",
@@ -289,6 +294,7 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
     zip: "",
     expectedVolume: "",
     country,
+    locale: applyLocale,
   };
 
   const id = await insertApplication(application);
@@ -319,9 +325,6 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
   } else {
     console.warn("[email] ADMIN_EMAIL not set — skipping new-application admin notification");
   }
-  // No account exists yet, so there is no stored preference to read — the domain they
-  // applied on is the only signal we have, and it is a good one.
-  const applyLocale = await getRequestLocale();
   const applyEmail = (await getDictionary(applyLocale)).email;
   await sendEmail({
     to: application.email,
@@ -387,10 +390,7 @@ export async function activateAccount(_prev: FormState, formData: FormData): Pro
       repId: application.repId,
       priceMultiplier: application.priceMultiplier,
       // The language every future email to this buyer is written in, taken from the domain
-      // they activated on. `applications` carries no locale of its own, so this is the
-      // best signal available — and once the activation link is built per-domain (Phase C)
-      // the domain they activate on is by construction the one they applied on. An admin
-      // can correct it from /admin/accounts; `locale_inferred` marks it as unconfirmed.
+      // they activated on. The activation link points at the site they applied on.
       locale: await getRequestLocale(),
       country: application.country,
       shipTo: {
@@ -651,6 +651,10 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     }
   }
 
+  // Their other devices take the server's cart on the next visit, so emptying it here is what
+  // stops an old copy from coming back as a second order.
+  await saveCart(account.id, []).catch((err) => console.error(`[checkout] cart not cleared for ${account.id}:`, err));
+
   // Best-effort, same posture as the email/WhatsApp sends below: a buyer's order is
   // fully placed the moment addOrder() above returns, so nothing past this point may
   // ever fail the checkout. A photo that 404s or is in a format react-pdf's <Image>
@@ -704,7 +708,6 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
           // Every production line — pre-order or made-to-order — takes the same lead time,
           // so the email states it once instead of "no fixed date yet" for pre-orders.
           hasMadeToOrderLines || hasPreOrderLines ? hero.productionLeadTimeDays : undefined,
-          false,
           invoiceAttachment !== undefined,
         ),
         confirmationSubject,
@@ -794,7 +797,7 @@ export async function updateAccountProfile(_prev: FormState, formData: FormData)
   if (!businessName || !contactName || !email) {
     return { error: m.profileFieldsRequired };
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isEmail(email)) {
     return { error: m.invalidEmail };
   }
   // Loose on purpose — phone formats vary a lot by country. Just enough to
@@ -804,7 +807,7 @@ export async function updateAccountProfile(_prev: FormState, formData: FormData)
   }
 
   const result = await updateAccountContact(account.id, { businessName, contactName, email, phone: phone || undefined });
-  if (result.error) return { error: result.error };
+  if (result.emailTaken) return { error: m.emailInUse };
 
   revalidatePath("/dashboard/account");
   revalidatePath("/dashboard");

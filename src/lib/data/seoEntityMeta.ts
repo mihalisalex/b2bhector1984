@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { DEFAULT_LOCALE } from "@/i18n/config";
+import type { Locale } from "@/i18n/config";
 
 /**
  * SEO overrides for everything that isn't a product.
@@ -37,8 +37,7 @@ export interface SeoEntityMeta {
 interface EntityMetaRow {
   entity_type: SeoEntityType;
   entity_key: string;
-  /** Optional so the mapper still works against a database where 0037 hasn't run. */
-  locale?: string | null;
+  locale: string;
   seo_title: string | null;
   meta_description: string | null;
   focus_keyword: string | null;
@@ -79,7 +78,7 @@ function mapEntityMeta(row: EntityMetaRow): SeoEntityMeta {
 }
 
 /**
- * Every override in one map, keyed `"type:key"`. Pages that need a single
+ * Every override in one map, keyed `"type:key:locale"`. Pages that need a single
  * entity's metadata still go through this — one small table read per request
  * shared via `cache()` beats a query per category on the collections page.
  */
@@ -88,9 +87,7 @@ export const getAllEntityMeta = cache(async (): Promise<Map<string, SeoEntityMet
   if (error || !data) return new Map();
   return new Map(
     (data as EntityMetaRow[]).map((row) => [
-      // Keyed by locale too, since migration 0037 made it part of the primary key. Rows
-      // written before that migration read back as `en`, which is what they are.
-      `${row.entity_type}:${row.entity_key}:${row.locale ?? DEFAULT_LOCALE}`,
+      `${row.entity_type}:${row.entity_key}:${row.locale}`,
       mapEntityMeta(row),
     ]),
   );
@@ -108,7 +105,7 @@ export const getAllEntityMeta = cache(async (): Promise<Map<string, SeoEntityMet
 export async function getEntityMeta(
   entityType: SeoEntityType,
   entityKey: string,
-  locale: string = DEFAULT_LOCALE,
+  locale: Locale,
 ): Promise<SeoEntityMeta | undefined> {
   const all = await getAllEntityMeta();
   return all.get(`${entityType}:${entityKey}:${locale}`);
@@ -138,12 +135,14 @@ export interface EntityMetaInput {
 export async function upsertEntityMeta(
   entityType: SeoEntityType,
   entityKey: string,
+  locale: Locale,
   input: EntityMetaInput,
 ): Promise<void> {
   const { error } = await supabaseAdmin.from("seo_entity_meta").upsert(
     {
       entity_type: entityType,
       entity_key: entityKey,
+      locale,
       seo_title: input.seoTitle ?? null,
       meta_description: input.metaDescription ?? null,
       focus_keyword: input.focusKeyword ?? null,
@@ -159,16 +158,17 @@ export async function upsertEntityMeta(
       twitter_card: input.twitterCard,
       updated_at: new Date().toISOString(),
     },
-    { onConflict: "entity_type,entity_key" },
+    { onConflict: "entity_type,entity_key,locale" },
   );
   if (error) throw new Error(`seo_entity_meta: ${error.message}`);
 }
 
-export async function deleteEntityMeta(entityType: SeoEntityType, entityKey: string): Promise<void> {
+export async function deleteEntityMeta(entityType: SeoEntityType, entityKey: string, locale: Locale): Promise<void> {
   const { error } = await supabaseAdmin
     .from("seo_entity_meta")
     .delete()
     .eq("entity_type", entityType)
-    .eq("entity_key", entityKey);
+    .eq("entity_key", entityKey)
+    .eq("locale", locale);
   if (error) throw new Error(`seo_entity_meta: ${error.message}`);
 }

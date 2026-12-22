@@ -99,25 +99,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const here = (locale: Locale, path: string) => urlForLocale(locale, path);
 
   for (const page of PUBLIC_PAGES) {
-    const override = overrides.get(`page:${page.path}`);
-    // Respect an admin who has deliberately marked a landing page noindex.
-    if (override?.robots?.includes("noindex")) continue;
-    // An admin-set canonical may deliberately point somewhere else entirely, so only the
-    // ordinary (un-overridden) case gets locale alternates — inventing `/de/<their-url>`
-    // would fabricate pages that don't exist.
-    const custom = override?.canonicalUrl?.trim();
-    if (custom) {
-      entries.push({
-        url: custom,
-        lastModified: override?.updatedAt ? new Date(override.updatedAt) : STATIC_PAGE_LAST_MODIFIED,
-        changeFrequency: page.changeFrequency,
-        priority: page.priority,
-      });
-      continue;
-    }
     // One entry per locale THIS host serves — so .com lists /faq, /de/faq and /fr/faq while
     // .gr lists only its own /faq. Each carries the full cross-domain alternate set.
     for (const locale of hostLocales) {
+      const override = overrides.get(`page:${page.path}:${locale}`);
+      // An admin marked this page noindex, or gave it another page's address: not ours to list.
+      if (override?.robots?.includes("noindex") || override?.canonicalUrl?.trim()) continue;
       entries.push({
         url: here(locale, page.path),
         lastModified: override?.updatedAt ? new Date(override.updatedAt) : STATIC_PAGE_LAST_MODIFIED,
@@ -134,9 +121,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // listed per locale this host serves, with the full cross-domain alternate set.
   for (const page of CATEGORY_PAGES) {
     const path = `/collections/${page.slug}`;
-    const override = overrides.get(`page:${path}`);
-    if (override?.robots?.includes("noindex")) continue;
     for (const locale of hostLocales) {
+      const override = overrides.get(`page:${path}:${locale}`);
+      if (override?.robots?.includes("noindex") || override?.canonicalUrl?.trim()) continue;
       entries.push({
         url: here(locale, path),
         lastModified: override?.updatedAt ? new Date(override.updatedAt) : CATEGORY_PAGES_LAST_MODIFIED,

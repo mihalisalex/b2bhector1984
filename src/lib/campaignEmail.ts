@@ -428,9 +428,6 @@ const VERSIONS: Record<CampaignLang, ((x: Facts) => CampaignText)[]> = {
   ],
 };
 
-/** How many versions "Generate text" cycles through. */
-export const CAMPAIGN_VERSION_COUNT = VERSIONS.el.length;
-
 export function generateCampaignText(styles: CampaignStyle[], lang: CampaignLang, version: number): CampaignText {
   const list = VERSIONS[lang];
   return list[((version % list.length) + list.length) % list.length](facts(styles, lang));

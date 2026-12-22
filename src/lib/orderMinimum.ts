@@ -24,7 +24,6 @@ export interface BoxOption {
   colorwayName: string;
   swatch: Colorway["swatch"];
   boxTypeId: BoxTypeId;
-  boxLabel: string;
   pairs: number;
   /** Per-pair net-60 price, already adjusted for the account's multiplier. */
   unitPrice: number;

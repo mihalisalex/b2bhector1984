@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { assertAllowedExtension, IMAGE_EXTENSIONS, storageFileName } from "@/lib/uploadValidation";
-import { fromDbId, toDbId } from "@/lib/data/dbIds";
+import { fromDbId } from "@/lib/data/dbIds";
 import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 
 const BUCKET = "style-images";
@@ -184,16 +184,6 @@ export async function listAllImagesWithContext(): Promise<
       publicUrl: image.publicUrl,
     };
   });
-}
-
-/** `colorwayId` (the app-level short local id, e.g. "c1") of `null` clears the tag (photo
- * becomes generic/style-level again). */
-export async function updateImageColorway(styleId: string, imageId: string, colorwayId: string | null): Promise<void> {
-  const { error } = await supabaseAdmin
-    .from("style_images")
-    .update({ colorway_id: colorwayId ? toDbId(styleId, colorwayId) : null })
-    .eq("id", imageId);
-  if (error) throw new Error(`style_images: ${error.message}`);
 }
 
 export async function deleteStyleImage(imageId: string): Promise<void> {

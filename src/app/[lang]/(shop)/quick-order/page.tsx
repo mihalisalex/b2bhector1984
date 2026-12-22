@@ -1,6 +1,8 @@
 import { getDictionary } from "@/i18n/getDictionary";
 import type { Locale } from "@/i18n/config";
 import { Suspense } from "react";
+import type { Category } from "@/lib/types";
+import { CATEGORY_LABEL } from "@/lib/data/styleLabels";
 import { getStorefrontStyles, searchStyleIds } from "@/lib/data/styles";
 import { matchStylesBySynonyms } from "@/lib/searchSynonyms";
 import { colorOptionsFromStyles, filterStyles, parseFilters } from "@/lib/catalogFilters";
@@ -54,6 +56,9 @@ export default async function QuickOrderPage({
   const inStockIds = new Set(styles.filter((s) => totalOnHandForStyle(s.id, inventory) > 0).map((s) => s.id));
   const results = sortStyles(filterStyles(styles, filters, matchedIds, inStockIds), sort);
   const priceMultiplier = account?.priceMultiplier ?? 1;
+  // A ticked category stays listed even if the ticked seasons don't have it, so it can be unticked.
+  const inSeason = filterStyles(styles, { ...filters, q: "", category: [], color: [] });
+  const categories = (Object.keys(CATEGORY_LABEL) as Category[]).filter((c) => filters.category.includes(c) || inSeason.some((s) => s.category === c));
 
   return (
     <div className="mx-auto max-w-[1800px] px-6 py-8 lg:px-10 print:px-0 print:py-0">
@@ -72,7 +77,7 @@ export default async function QuickOrderPage({
           <Suspense fallback={null}>
             <CatalogFilters
               resultCount={results.length}
-              showViewToggle={false}
+              categories={categories}
               seasonOptions={seasonOptions}
               colorOptions={colorOptionsFromStyles(styles)}
             />

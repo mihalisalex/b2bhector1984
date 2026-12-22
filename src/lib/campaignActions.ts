@@ -5,7 +5,7 @@ import { getAllAccounts } from "@/lib/data/accounts";
 import { getStorefrontStyles } from "@/lib/data/styles";
 import { logAudit } from "@/lib/data/auditLog";
 import { sendEmail } from "@/lib/email";
-import { CAMPAIGN_COPY_TO, WHATSAPP_NUMBER } from "@/lib/contact";
+import { CAMPAIGN_COPY_TO, isEmail, WHATSAPP_NUMBER } from "@/lib/contact";
 import {
   buildCampaignHtml,
   buildCampaignWhatsapp,
@@ -65,8 +65,9 @@ export async function sendCampaign(_prev: CampaignState, formData: FormData): Pr
 
   if (isTest) {
     const to = field("testEmail", 200);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { error: "Γράψε το email για τη δοκιμή." };
-    await sendEmail({ to, subject: `[TEST] ${text.subject}`, html: render(admin.contactName) });
+    if (!isEmail(to)) return { error: "Γράψε το email για τη δοκιμή." };
+    const sent = await sendEmail({ to, subject: `[TEST] ${text.subject}`, html: render(admin.contactName) });
+    if (!sent) return { error: `Η δοκιμή στο ${to} δεν στάλθηκε. Δοκίμασε ξανά.` };
     return { success: `Η δοκιμή στάλθηκε στο ${to}. Δες τα εισερχόμενα και τα ανεπιθύμητα πριν στείλεις στους πελάτες.` };
   }
 
@@ -74,17 +75,23 @@ export async function sendCampaign(_prev: CampaignState, formData: FormData): Pr
   const buyers = (await getAllAccounts()).filter((a) => a.status === "active");
   if (buyers.length === 0) return { error: "Δεν υπάρχουν ενεργοί πελάτες ακόμα." };
 
+  const failed: string[] = [];
   for (const buyer of buyers) {
-    await sendEmail({ to: buyer.email, subject: text.subject, html: render(buyer.contactName) });
+    const sent = await sendEmail({ to: buyer.email, subject: text.subject, html: render(buyer.contactName) });
+    if (!sent) failed.push(buyer.email);
   }
+  const sentCount = buyers.length - failed.length;
+  if (sentCount === 0) return { error: "Δεν στάλθηκε σε κανέναν πελάτη. Δοκίμασε ξανά σε λίγο." };
   // The owner's copy: the real email, not a [TEST] — unless they are on the buyer list already.
   if (!buyers.some((b) => b.email.trim().toLowerCase() === CAMPAIGN_COPY_TO)) {
     await sendEmail({ to: CAMPAIGN_COPY_TO, subject: text.subject, html: render(admin.contactName) });
   }
-  await logAudit(admin.id, "buyers.campaign_sent", "campaign", text.subject.slice(0, 80), `${buyers.length} buyers, ${styles.length} styles, ${lang}`);
+  await logAudit(admin.id, "buyers.campaign_sent", "campaign", text.subject.slice(0, 80), `${sentCount}/${buyers.length} buyers, ${styles.length} styles, ${lang}`);
 
   return {
-    success: `Στάλθηκε σε ${buyers.length} πελάτες, με αντίγραφο στο ${CAMPAIGN_COPY_TO}.`,
+    success: `Στάλθηκε σε ${sentCount} πελάτες, με αντίγραφο στο ${CAMPAIGN_COPY_TO}.`,
+    // Named, because pressing send again would write to everybody a second time.
+    error: failed.length > 0 ? `Δεν στάλθηκε σε: ${failed.join(", ")}. Μην ξαναστείλεις σε όλους, γράψε μόνο σε αυτούς.` : undefined,
     whatsappText: buildCampaignWhatsapp(text, styles, links, lang),
   };
 }

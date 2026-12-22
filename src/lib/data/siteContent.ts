@@ -3,6 +3,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { CACHE_TAGS, CACHE_TTL_SECONDS } from "@/lib/cacheTags";
+import { DEFAULT_LEAD_TIME_DAYS } from "@/lib/delivery";
 import { assertAllowedExtension, IMAGE_EXTENSIONS, storageFileName } from "@/lib/uploadValidation";
 import { optimizeUploadedImage } from "@/lib/data/optimizeImage";
 
@@ -101,7 +102,7 @@ function mapHero(row: HeroRow): HomepageHero {
     announcementHref: row.announcement_href ?? "/catalogue",
     announcementColor: row.announcement_color === "burgundy" ? "burgundy" : "black",
     whatsappClosingNote: row.whatsapp_closing_note ?? "Thank you for your business — we'll confirm stock and production shortly.",
-    productionLeadTimeDays: row.production_lead_time_days ?? 40,
+    productionLeadTimeDays: row.production_lead_time_days ?? DEFAULT_LEAD_TIME_DAYS,
   };
 }
 

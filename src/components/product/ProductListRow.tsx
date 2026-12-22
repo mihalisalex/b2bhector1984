@@ -8,6 +8,8 @@ import { StylePlate } from "@/components/product/StylePlate";
 import { FavoriteButton } from "@/components/product/FavoriteButton";
 import { cn } from "@/lib/cn";
 import { BuyerPrice } from "@/components/product/BuyerPrice";
+import type { Locale } from "@/i18n/config";
+import { withLocale } from "@/i18n/paths";
 import { t } from "@/i18n/format";
 import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
 import { styleTitle } from "@/lib/modelColours";
@@ -28,7 +30,7 @@ export function ProductListRow({
   showPricing?: boolean;
   favorited?: boolean;
   /** Drives price formatting — Greek needs "24,90 €", not "€24.90". */
-  locale?: string;
+  locale?: Locale;
   /** Server component — the caller already has the dictionary, so it is passed rather than
    * fetched again here. */
   dict: Dictionary;
@@ -43,7 +45,7 @@ export function ProductListRow({
 
   return (
     <Link
-      href={`/product/${style.slug}`}
+      href={withLocale(locale, `/product/${style.slug}`)}
       className="group flex items-center gap-4 border border-stone-300 bg-white p-3 transition-colors duration-300 ease-out hover:border-ink sm:gap-5 sm:p-4"
     >
       <div className="relative shrink-0 overflow-hidden">

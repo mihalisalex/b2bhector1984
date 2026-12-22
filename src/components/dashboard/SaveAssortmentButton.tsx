@@ -34,7 +34,7 @@ export function SaveAssortmentButton({ lines }: { lines: CartLine[] }) {
         <input
           name="name"
           required
-          placeholder="e.g. Fall Reorder Wall"
+          placeholder={d.assortmentPlaceholder}
           className="border border-stone-300 bg-white px-3 py-2 text-sm text-ink outline-none focus-visible:border-signal"
         />
       </label>

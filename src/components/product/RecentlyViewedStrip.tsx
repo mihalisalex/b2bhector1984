@@ -6,13 +6,15 @@ import { useCatalog } from "@/lib/catalog-context";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { getRecentlyViewed } from "@/lib/recentlyViewed";
 import { useI18n } from "@/i18n/I18nProvider";
+import { withLocale } from "@/i18n/paths";
 import { StylePlate } from "@/components/product/StylePlate";
 
 export function RecentlyViewedStrip({ excludeStyleId }: { excludeStyleId?: string }) {
   const { getStyleById } = useCatalog();
   // Read before the early returns below — a hook after a conditional return breaks the
   // rules-of-hooks ordering guarantee.
-  const c = useI18n().dict.catalog;
+  const { locale, dict } = useI18n();
+  const c = dict.catalog;
   const [ids, setIds] = useState<string[] | null>(null);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function RecentlyViewedStrip({ excludeStyleId }: { excludeStyleId?: strin
       <h2 className="font-display mb-3 text-sm font-bold uppercase tracking-tight text-ink-soft">{c.recentlyViewed}</h2>
       <div className="scroll-thin flex gap-3 overflow-x-auto pb-1">
         {styles.slice(0, 8).map((style) => (
-          <Link key={style.id} href={`/product/${style.slug}`} className="group w-28 shrink-0 sm:w-32">
+          <Link key={style.id} href={withLocale(locale, `/product/${style.slug}`)} className="group w-28 shrink-0 sm:w-32">
             <StylePlate
               swatch={style.colorways[0].swatch}
               imageUrl={getStyleImageUrl(style)}

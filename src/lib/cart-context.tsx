@@ -1,11 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useCatalog } from "@/lib/catalog-context";
 import { getBoxType } from "@/lib/data/boxTypes";
 import { getUnitPrice } from "@/lib/pricing";
-import { syncCartAction, persistCartAction } from "@/lib/cartActions";
-import { cartsEqual } from "@/lib/cartMerge";
+import { loadCartAction, persistCartAction } from "@/lib/cartActions";
+import { cartsEqual, mergeCarts } from "@/lib/cartMerge";
 import type { BoxTypeId, CreditTerms } from "@/lib/types";
 
 export interface CartLine {
@@ -17,6 +17,8 @@ export interface CartLine {
 }
 
 interface CartContextValue {
+  /** False until this device's saved cart has been read; `lines` means nothing before that. */
+  hydrated: boolean;
   lines: CartLine[];
   /**
    * Lines whose style is no longer purchasable — archived, or deleted outright — so it's
@@ -66,6 +68,25 @@ function storageKey(accountId: string) {
   return `hector_cart_${accountId}`;
 }
 
+function baseKey(accountId: string) {
+  return `hector_cart_base_${accountId}`;
+}
+
+const RESYNC_AFTER_MS = 15_000;
+
+/** Null when nothing usable is saved. Drops lines from an older cart shape (by size, not box). */
+function readStoredLines(key: string): CartLine[] | null {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(key) ?? "null");
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter(
+      (l): l is CartLine => l && typeof l.qty === "number" && ["box8", "box10", "box12"].includes(l.boxTypeId),
+    );
+  } catch {
+    return null;
+  }
+}
+
 function pairsInLine(line: CartLine): number {
   return line.qty * getBoxType(line.boxTypeId).totalPairs;
 }
@@ -89,72 +110,85 @@ export function CartProvider({
   const { getStyleById } = useCatalog();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [hydrated, setHydrated] = useState(false);
-  const [terms, setTermsState] = useState<CreditTerms>(defaultTerms);
+  const [synced, setSynced] = useState(false);
+  const [terms, setTerms] = useState<CreditTerms>(defaultTerms);
+  /** The cart this device and the account's stored copy last agreed on; null = never synced. */
+  const baseRef = useRef<CartLine[] | null>(null);
 
-  const setTerms = setTermsState;
+  const rememberBase = useCallback(
+    (agreed: CartLine[]) => {
+      baseRef.current = agreed;
+      window.localStorage.setItem(baseKey(accountId), JSON.stringify(agreed));
+    },
+    [accountId],
+  );
 
   useEffect(() => {
     // Sync from localStorage (an external system unavailable during SSR), not a
     // derived-state update — the documented exception to this rule. Re-runs when
-    // `accountId` changes, which is why the empty case below must still reset:
-    // these layouts keep this provider mounted across soft navigations, so signing
-    // in as a different account can swap `accountId` in place. Leaving `lines`
-    // untouched when the new account has no saved cart would let the previous
-    // account's cart fall through and then get persisted under the new key.
-    let restored: CartLine[] = [];
-    try {
-      const raw = window.localStorage.getItem(storageKey(accountId));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        // Defensive against an older cart shape lingering in localStorage
-        // (pre box-ordering: lines keyed by size instead of boxTypeId).
-        restored = Array.isArray(parsed)
-          ? parsed.filter(
-              (l): l is CartLine =>
-                l && typeof l.qty === "number" && ["box8", "box10", "box12"].includes(l.boxTypeId),
-            )
-          : [];
-      }
-    } catch {
-      // ignore malformed local storage
-    }
+    // `accountId` changes, which is why the empty case must still reset: these layouts keep
+    // this provider mounted across soft navigations, so signing in as a different account can
+    // swap `accountId` in place, and the previous account's cart must not carry over.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLines(restored);
+    setLines(readStoredLines(storageKey(accountId)) ?? []);
+    baseRef.current = readStoredLines(baseKey(accountId));
     setHydrated(true);
 
-    // Reconcile with the cart stored for this account, so a buyer who started an order on
-    // one device finds it on the next. localStorage stays the instant, offline-tolerant
-    // read; this is the cross-device layer on top of it. Union with the higher quantity per
-    // line — see `mergeCarts` for why maximum and not sum.
-    //
-    // Deliberately not awaited into the render path: the cart shows from localStorage
-    // immediately and only changes if the server genuinely has something extra. `cancelled`
-    // guards the case where `accountId` changes before the round trip lands, which would
-    // otherwise drop one account's cart onto another.
+    // Bring in what changed on the buyer's other devices: on load, and again when they come
+    // back to a tab left open (they may have sent the order from their phone meanwhile). The
+    // cart shows from localStorage at once and changes only if the account's copy differs.
+    // `cancelled` stops one account's cart landing on another if `accountId` changes first.
     let cancelled = false;
-    void syncCartAction(restored).then((merged) => {
-      if (cancelled) return;
-      setLines((current) => (cartsEqual(current, merged) ? current : merged));
-    });
+    let lastSync = 0;
+    const sync = () => {
+      if (Date.now() - lastSync < RESYNC_AFTER_MS) return;
+      lastSync = Date.now();
+      loadCartAction()
+        .then((stored) => {
+          if (cancelled || !stored) return;
+          const base = baseRef.current;
+          rememberBase(stored);
+          setLines((current) => {
+            const merged = mergeCarts(base, current, stored);
+            return cartsEqual(current, merged) ? current : merged;
+          });
+          setSynced(true);
+        })
+        .catch(() => {}); // offline: this device's own copy stands
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    sync();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      setSynced(false);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [accountId]);
+  }, [accountId, rememberBase]);
 
   useEffect(() => {
     if (!hydrated) return;
     window.localStorage.setItem(storageKey(accountId), JSON.stringify(lines));
   }, [lines, accountId, hydrated]);
 
-  // Mirror to the server after the cart settles. Debounced because the quantity steppers fire
-  // on every tap, and a write per tap would be dozens of round trips while a buyer builds a
-  // 40-pair order. localStorage above is already written synchronously, so the debounce only
-  // delays cross-device visibility, never the buyer's own view.
+  // Store the cart once it settles, and only when it differs from the account's copy. Waits
+  // for the first sync: writing before it would overwrite what another device put there.
+  // Debounced because the quantity steppers fire on every tap; localStorage above is already
+  // written, so the delay only affects the other devices.
   useEffect(() => {
-    if (!hydrated) return;
-    const timer = setTimeout(() => void persistCartAction(lines), 800);
+    if (!synced) return;
+    const timer = setTimeout(() => {
+      if (baseRef.current && cartsEqual(lines, baseRef.current)) return;
+      persistCartAction(lines)
+        .then((stored) => {
+          if (stored) rememberBase(lines);
+        })
+        .catch(() => {}); // offline: the next change tries again
+    }, 800);
     return () => clearTimeout(timer);
-  }, [lines, hydrated]);
+  }, [lines, synced, rememberBase]);
 
   const addLines: CartContextValue["addLines"] = useCallback((styleId, incoming) => {
     setLines((prev) => {
@@ -246,6 +280,7 @@ export function CartProvider({
 
   const value = useMemo<CartContextValue>(
     () => ({
+      hydrated,
       lines,
       unavailableLines,
       itemCount,
@@ -265,6 +300,7 @@ export function CartProvider({
       setTerms,
     }),
     [
+      hydrated,
       lines,
       unavailableLines,
       itemCount,
@@ -289,10 +325,6 @@ export function CartProvider({
 }
 
 /**
- * Whether prices shown to the current viewer carry Greek VAT. Safe outside a CartProvider
- * (logged-out pages, which show no prices anyway) — it answers true there, the Greek default.
- */
-/**
  * The payment terms prices are shown at. Safe outside a CartProvider — Net 60 (list price)
  * there, which is only ever a logged-out page that shows no prices anyway.
  */
@@ -300,6 +332,10 @@ export function useBuyerTerms(): CreditTerms {
   return useContext(CartContext)?.terms ?? "net60";
 }
 
+/**
+ * Whether prices shown to the current viewer carry Greek VAT. Safe outside a CartProvider
+ * (logged-out pages, which show no prices anyway) — it answers true there, the Greek default.
+ */
 export function useChargesVat(): boolean {
   return useContext(CartContext)?.chargesVat ?? true;
 }

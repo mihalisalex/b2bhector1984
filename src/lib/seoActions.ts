@@ -17,7 +17,7 @@ import {
   validateRedirect,
 } from "@/lib/data/seoRedirects";
 import { deleteEntityMeta, upsertEntityMeta, type SeoEntityType } from "@/lib/data/seoEntityMeta";
-import { getAllStyles } from "@/lib/data/styles";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { updateStyleSeo } from "@/lib/data/productAdmin";
 import { listAllImagesWithContext, setAltTextBulk } from "@/lib/data/styleImages";
 import { revalidateSeoSurfaces } from "@/lib/seoRevalidate";
@@ -26,6 +26,8 @@ import {
   generateProductDescription,
   generateProductTitle,
 } from "@/lib/seoAutogen";
+import type { Locale } from "@/i18n/config";
+import { friendlyDbError, runOrError } from "@/lib/dbErrors";
 import type { FormState } from "@/lib/actions";
 
 /**
@@ -36,9 +38,7 @@ import type { FormState } from "@/lib/actions";
  * product's SEO tab can edit site-wide SEO — and no others. `super_admin` is
  * always allowed, as everywhere else in that module.
  *
- * Like `productActions.ts`, every write goes through `runOrError` so that a
- * database that hasn't had migration 0025 applied produces one clear message
- * instead of an uncaught 500.
+ * Every write goes through `runOrError`, so a failed save is a message and not a 500.
  */
 
 async function requireSeoPermission() {
@@ -49,27 +49,6 @@ async function requireSeoPermission() {
     throw new Error(`Your role (${account.adminRole ?? "admin"}) doesn't have the "products.seo" permission.`);
   }
   return account;
-}
-
-function isMissingSchemaError(message: string): boolean {
-  return message.includes("schema cache") || message.includes("does not exist") || message.includes("Could not find");
-}
-
-function friendlyDbError(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  if (isMissingSchemaError(message)) {
-    return "Can't save this yet — the SEO platform migration (0025_seo_platform.sql) hasn't been run in the Supabase SQL Editor.";
-  }
-  return message;
-}
-
-async function runOrError(fn: () => Promise<void>): Promise<FormState | undefined> {
-  try {
-    await fn();
-    return undefined;
-  } catch (err) {
-    return { error: friendlyDbError(err) };
-  }
 }
 
 function revalidateSeoAdmin() {
@@ -345,6 +324,7 @@ export async function importRedirectsAction(_prev: FormState, formData: FormData
 export async function updateEntityMetaAction(
   entityType: SeoEntityType,
   entityKey: string,
+  locale: Locale,
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
@@ -356,7 +336,7 @@ export async function updateEntityMetaAction(
       .filter(Boolean);
 
   const failure = await runOrError(() =>
-    upsertEntityMeta(entityType, entityKey, {
+    upsertEntityMeta(entityType, entityKey, locale, {
       seoTitle: text(formData, "seoTitle"),
       metaDescription: text(formData, "metaDescription"),
       focusKeyword: text(formData, "focusKeyword"),
@@ -374,18 +354,18 @@ export async function updateEntityMetaAction(
   );
   if (failure) return failure;
 
-  await logAudit(admin.id, "seo.entity_meta_changed", entityType, entityKey);
+  await logAudit(admin.id, "seo.entity_meta_changed", entityType, `${entityKey} (${locale})`);
   revalidateSeoSurfaces();
   revalidateSeoAdmin();
   if (entityType === "page") revalidatePath(entityKey);
   return { success: "Αποθηκεύτηκε." };
 }
 
-export async function resetEntityMetaAction(entityType: SeoEntityType, entityKey: string): Promise<void> {
+export async function resetEntityMetaAction(entityType: SeoEntityType, entityKey: string, locale: Locale): Promise<void> {
   const admin = await requireSeoPermission();
   try {
-    await deleteEntityMeta(entityType, entityKey);
-    await logAudit(admin.id, "seo.entity_meta_reset", entityType, entityKey);
+    await deleteEntityMeta(entityType, entityKey, locale);
+    await logAudit(admin.id, "seo.entity_meta_reset", entityType, `${entityKey} (${locale})`);
     revalidateSeoSurfaces();
     revalidateSeoAdmin();
   } catch (err) {
@@ -409,7 +389,7 @@ export async function resetEntityMetaAction(entityType: SeoEntityType, entityKey
 export async function generateMissingProductSeoAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requireSeoPermission();
   const overwrite = bool(formData, "overwrite");
-  const styles = await getAllStyles();
+  const styles = await getAllStylesForAdmin();
 
   let updated = 0;
   const failures: string[] = [];
@@ -475,7 +455,7 @@ export async function generateMissingProductSeoAction(_prev: FormState, formData
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function generateMissingAltTextAction(_prev: FormState, _formData: FormData): Promise<FormState> {
   const admin = await requireSeoPermission();
-  const [styles, images] = await Promise.all([getAllStyles(), listAllImagesWithContext()]);
+  const [styles, images] = await Promise.all([getAllStylesForAdmin(), listAllImagesWithContext()]);
   const byId = new Map(styles.map((style) => [style.id, style]));
 
   const updates = images
@@ -513,7 +493,7 @@ export async function bulkEditProductSeoAction(_prev: FormState, formData: FormD
   if (ids.length === 0) return { error: "Διάλεξε τουλάχιστον ένα προϊόν." };
   if (!template && field !== "clear") return { error: "Γράψε μια τιμή." };
 
-  const styles = (await getAllStyles()).filter((style) => ids.includes(style.id));
+  const styles = (await getAllStylesForAdmin()).filter((style) => ids.includes(style.id));
   let updated = 0;
   const failures: string[] = [];
 

@@ -265,7 +265,7 @@ export async function pageMetadata({
   /** See `BuildMetadataInput.hasLocaleVariants`. Defaults to `true`. */
   hasLocaleVariants?: boolean;
 }): Promise<Metadata> {
-  const [settings, override] = await Promise.all([getSeoSettingsForLocale(locale ?? DEFAULT_LOCALE), getEntityMeta("page", path)]);
+  const [settings, override] = await Promise.all([getSeoSettingsForLocale(locale ?? DEFAULT_LOCALE), getEntityMeta("page", path, locale ?? DEFAULT_LOCALE)]);
   return buildMetadata(
     {
       title: override?.seoTitle?.trim() || title,

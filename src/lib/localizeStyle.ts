@@ -10,8 +10,7 @@ import type { Style } from "@/lib/types";
  * blanks — but a silent fallback is exactly the kind of thing that quietly becomes
  * permanent. Two things stop that here:
  *
- *   - `hasGreekCopy` / `missingGreekFields` make the gap countable, and the admin product
- *     list badges and totals it.
+ *   - `hasGreekCopy` makes the gap countable, and the admin product list badges and totals it.
  *   - The pre-launch checklist carries the count as a go/no-go item.
  *
  * `el` has translated columns. de/fr come from `productCopy.ts`, written per type of shoe,
@@ -47,23 +46,6 @@ export function localizeStyle(style: Style, locale: Locale): LocalizedStyleCopy 
     // swap a full Greek list for an empty one. The Greek list stands on its own.
     features: style.featuresEl ?? style.features,
   };
-}
-
-/**
- * The fields that make a product page read as Greek.
- *
- * `tagline` and `description` are the two that decide it: they are the prose a reader and a
- * language classifier both see. `materials` and `lastNote` are short, often
- * trade-vocabulary, and a page is not English-looking for missing them — so they are
- * reported but do not make a style "missing Greek".
- */
-export function missingGreekFields(style: Style): string[] {
-  const missing: string[] = [];
-  if (!style.taglineEl?.trim()) missing.push("tagline");
-  if (!style.descriptionEl?.trim()) missing.push("description");
-  if (!style.materialsEl?.length) missing.push("materials");
-  if (style.lastNote.trim() && !style.lastNoteEl?.trim()) missing.push("lastNote");
-  return missing;
 }
 
 /** True when the two fields that decide the page's language are both present. */

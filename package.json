@@ -9,11 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "seed": "tsx scripts/seed.ts",
-    "seed:admin": "tsx scripts/seedAdmin.ts",
-    "seed:inventory": "tsx scripts/seedInventory.ts",
-    "seed:journal": "tsx scripts/seedJournal.ts",
-    "rehash-passwords": "tsx scripts/rehashPasswords.ts"
+    "seed:admin": "tsx scripts/seedAdmin.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
@@ -28,7 +24,7 @@
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.5"
   },
-  "comment:overrides": "sharp/postcss are pinned above the versions Next 16.3.6 pulls in, to clear high-severity advisories (libvips CVEs in sharp <0.35, postcss sourcemap path traversal). Next declares sharp as an optionalDependency at ^0.34.5, so this intentionally forces a newer minor than it asks for — verified working: build, image optimization and the E2E suite all pass. Revisit when Next bumps its own range. Deliberately NOT overriding brace-expansion: v5 changed to named exports and breaks minimatch/ESLint, and the advisory is a dev-only tooling DoS that never reaches the deployed app.",
+  "comment:overrides": "sharp/postcss are pinned above the versions Next pulls in, to clear high-severity advisories (libvips CVEs in sharp <0.35, postcss sourcemap path traversal). Next declares sharp as an optionalDependency at ^0.34.5, so this intentionally forces a newer minor than it asks for — verified working: build, image optimization and the E2E suite all pass. Revisit when Next bumps its own range. Deliberately NOT overriding brace-expansion: v5 changed to named exports and breaks minimatch/ESLint, and the advisory is a dev-only tooling DoS that never reaches the deployed app.",
   "overrides": {
     "sharp": "^0.35.4",
     "postcss": "^8.5.6"

@@ -19,30 +19,15 @@ const DEFAULT_SEASON_OPTIONS = [
   { value: "winter", label: "Winter" },
 ];
 
-const CATEGORY_OPTIONS = [
-  { value: "loafers", label: "Loafers" },
-  { value: "wedding", label: "Wedding" },
-  { value: "sneakers", label: "Sneakers" },
-  { value: "sandals", label: "Sandals" },
-  { value: "boots", label: "Boots" },
-  { value: "formal", label: "Formal" },
-  { value: "anatomic", label: "Anatomic" },
-];
-
-const SEASON_CATEGORIES: Record<string, string[]> = {
-  summer: ["loafers", "wedding", "sneakers", "sandals"],
-  winter: ["boots", "sneakers", "formal", "anatomic"],
-};
-
 export function CatalogFilters({
   resultCount,
-  showViewToggle = true,
+  categories,
   seasonOptions = DEFAULT_SEASON_OPTIONS,
   colorOptions = [],
 }: {
   resultCount: number;
-  /** Grid/List view toggle only makes sense on the catalogue's card layout, not the quick-order linesheet. */
-  showViewToggle?: boolean;
+  /** The categories on sale in the seasons currently ticked. */
+  categories: Category[];
   /** Enabled seasons with their admin-configured display labels; omit to fall back to the stock Summer/Winter pair. */
   seasonOptions?: { value: string; label: string }[];
   /** Real colourway names from the catalogue (`colorOptionsFromStyles`). Empty hides the group entirely — never invent options here, that was the bug. */
@@ -92,30 +77,6 @@ export function CatalogFilters({
     [pathname, router, searchParams],
   );
 
-  const toggleSeason = useCallback(
-    (value: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      const existingSeasons = params.getAll("season");
-      const nextSeasons = existingSeasons.includes(value)
-        ? existingSeasons.filter((v) => v !== value)
-        : [...existingSeasons, value];
-
-      // Drop any checked category that isn't offered in the new season selection,
-      // so the checkbox list and the active filter never disagree.
-      const allowedCategories =
-        nextSeasons.length > 0 ? new Set(nextSeasons.flatMap((s) => SEASON_CATEGORIES[s] ?? [])) : null;
-      const nextCategories = params.getAll("category").filter((c) => !allowedCategories || allowedCategories.has(c));
-
-      params.delete("season");
-      nextSeasons.forEach((v) => params.append("season", v));
-      params.delete("category");
-      nextCategories.forEach((v) => params.append("category", v));
-
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
-    },
-    [pathname, router, searchParams],
-  );
-
   // Debounced so every keystroke doesn't trigger a full navigation/re-render —
   // the input feels instant, the URL (and server query) updates ~300ms after typing stops.
   function handleSearchChange(value: string) {
@@ -127,11 +88,6 @@ export function CatalogFilters({
   const clearAll = () => router.push(pathname, { scroll: false });
 
   const isChecked = (key: string, value: string) => searchParams.getAll(key).includes(value);
-  const checkedSeasons = searchParams.getAll("season");
-  const visibleCategoryOptions =
-    checkedSeasons.length > 0
-      ? CATEGORY_OPTIONS.filter((opt) => checkedSeasons.some((s) => SEASON_CATEGORIES[s]?.includes(opt.value)))
-      : CATEGORY_OPTIONS;
   const activeCount =
     searchParams.getAll("category").length +
     searchParams.getAll("season").length +
@@ -141,7 +97,6 @@ export function CatalogFilters({
     searchParams.getAll("price").length +
     searchParams.getAll("flag").length;
 
-  const view = searchParams.get("view") === "list" ? "list" : "grid";
   const sort = searchParams.get("sort") ?? "newest";
 
   return (
@@ -169,18 +124,18 @@ export function CatalogFilters({
         </div>
 
         <div className="scroll-thin -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden" aria-label={c.quickCategoryFilter}>
-          {CATEGORY_OPTIONS.map((opt) => (
+          {categories.map((category) => (
             <button
-              key={opt.value}
+              key={category}
               type="button"
-              onClick={() => toggle("category", opt.value)}
-              aria-pressed={isChecked("category", opt.value)}
+              onClick={() => toggle("category", category)}
+              aria-pressed={isChecked("category", category)}
               className={cn(
                 "shrink-0 whitespace-nowrap border px-3 py-1.5 text-xs font-medium uppercase tracking-wide transition-colors",
-                isChecked("category", opt.value) ? "border-ink bg-ink text-white" : "border-stone-300 bg-white text-ink-soft",
+                isChecked("category", category) ? "border-ink bg-ink text-white" : "border-stone-300 bg-white text-ink-soft",
               )}
             >
-              {categoryLabel(dict, opt.value as Category)}
+              {categoryLabel(dict, category)}
             </button>
           ))}
         </div>
@@ -191,14 +146,12 @@ export function CatalogFilters({
           </span>
           <div className="flex items-center gap-2">
             <SortSelect value={sort} onChange={(v) => setParam("sort", v)} compact />
-            {showViewToggle && <ViewToggle view={view} onChange={(v) => setParam("view", v)} />}
           </div>
         </div>
       </div>
 
       <div className="mt-3 hidden items-center justify-between gap-2 lg:flex">
         <SortSelect value={sort} onChange={(v) => setParam("sort", v)} />
-        {showViewToggle && <ViewToggle view={view} onChange={(v) => setParam("view", v)} />}
       </div>
 
       <div className={cn("mt-4 flex-col gap-6 lg:mt-6 lg:flex", open ? "flex" : "hidden")}>
@@ -206,18 +159,16 @@ export function CatalogFilters({
         {seasonOptions.length > 0 && (
           <FilterGroup title={c.grpSeason}>
             {seasonOptions.map((opt) => (
-              <Checkbox key={opt.value} label={seasonLabel(dict, opt.value as Season)} checked={isChecked("season", opt.value)} onChange={() => toggleSeason(opt.value)} />
+              <Checkbox key={opt.value} label={seasonLabel(dict, opt.value as Season)} checked={isChecked("season", opt.value)} onChange={() => toggle("season", opt.value)} />
             ))}
           </FilterGroup>
         )}
 
         <FilterGroup title={c.grpCategory}>
-          {visibleCategoryOptions.map((opt) => (
-            <Checkbox key={opt.value} label={categoryLabel(dict, opt.value as Category)} checked={isChecked("category", opt.value)} onChange={() => toggle("category", opt.value)} />
+          {categories.map((category) => (
+            <Checkbox key={category} label={categoryLabel(dict, category)} checked={isChecked("category", category)} onChange={() => toggle("category", category)} />
           ))}
         </FilterGroup>
-
-
 
         {colorOptions.length > 0 && (
           <FilterGroup title={c.grpColorway}>
@@ -226,7 +177,6 @@ export function CatalogFilters({
             ))}
           </FilterGroup>
         )}
-
 
         {activeCount > 0 && (
           <TextAction tone="accent" onClick={clearAll} className="text-left">
@@ -255,56 +205,6 @@ function SortSelect({ value, onChange, compact }: { value: string; onChange: (v:
         <option key={o.value} value={o.value}>{compact ? sortLabel(dict, o.value) : `${c.sortPrefix}: ${sortLabel(dict, o.value)}`}</option>
       ))}
     </select>
-  );
-}
-
-function ViewToggle({ view, onChange }: { view: string; onChange: (v: "grid" | "list") => void }) {
-  const c = useI18n().dict.catalog;
-  return (
-    <div className="flex items-center overflow-hidden border border-stone-300 text-xs font-semibold uppercase tracking-wide">
-      <button
-        type="button"
-        onClick={() => onChange("grid")}
-        aria-pressed={view === "grid"}
-        aria-label={c.gridView}
-        className={cn("px-2.5 py-1.5 transition-colors", view === "grid" ? "bg-ink text-white" : "bg-white text-ink-soft hover:text-ink")}
-      >
-        <GridIcon />
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange("list")}
-        aria-pressed={view === "list"}
-        aria-label={c.listView}
-        className={cn(
-          "border-l border-stone-300 px-2.5 py-1.5 transition-colors",
-          view === "list" ? "bg-ink text-white" : "bg-white text-ink-soft hover:text-ink",
-        )}
-      >
-        <ListIcon />
-      </button>
-    </div>
-  );
-}
-
-function GridIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor" aria-hidden>
-      <rect x="1" y="1" width="6" height="6" />
-      <rect x="9" y="1" width="6" height="6" />
-      <rect x="1" y="9" width="6" height="6" />
-      <rect x="9" y="9" width="6" height="6" />
-    </svg>
-  );
-}
-
-function ListIcon() {
-  return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor" aria-hidden>
-      <rect x="1" y="2" width="14" height="3" />
-      <rect x="1" y="7" width="14" height="3" />
-      <rect x="1" y="12" width="14" height="3" />
-    </svg>
   );
 }
 

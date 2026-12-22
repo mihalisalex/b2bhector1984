@@ -17,8 +17,8 @@ interface ApplicationRow {
   zip: string;
   expected_volume: string;
   website: string | null;
-  /** Migration 0042 — absent before it runs. */
-  country?: string | null;
+  country: string | null;
+  locale: string | null;
   status: ApplicationStatus;
   submitted_at: string;
   reviewed_at: string | null;
@@ -43,13 +43,11 @@ function mapApplication(row: ApplicationRow): Application {
     expectedVolume: row.expected_volume,
     website: row.website ?? undefined,
     country: row.country ?? "GR",
+    locale: row.locale ?? undefined,
     status: row.status,
     submittedAt: row.submitted_at,
     repId: row.rep_id ?? undefined,
-    // Same "missing migration" defensive default `friendlyDbError`'s pattern exists for
-    // elsewhere in this codebase — reads on a database that hasn't run migration 0033 yet
-    // just see everyone as unmultiplied, rather than every application list throwing.
-    priceMultiplier: row.price_multiplier ?? 1,
+    priceMultiplier: row.price_multiplier,
   };
 }
 
@@ -76,6 +74,7 @@ export async function insertApplication(
       expected_volume: data.expectedVolume,
       website: data.website ?? null,
       country: data.country,
+      locale: data.locale ?? null,
     })
     .select("id")
     .single();
@@ -186,6 +185,7 @@ export async function insertInvitedApplication(data: {
   vatNumber: string;
   repId: string | null;
   priceMultiplier: number;
+  locale: string;
 }): Promise<string> {
   const storeLocation = [data.city, data.country === "GR" ? "Ελλάδα" : data.country].filter(Boolean).join(", ");
   const { data: row, error } = await supabaseAdmin
@@ -204,6 +204,7 @@ export async function insertInvitedApplication(data: {
       zip: "",
       expected_volume: "Existing customer",
       country: data.country,
+      locale: data.locale ?? null,
       status: "approved",
       reviewed_at: new Date().toISOString(),
       rep_id: data.repId,

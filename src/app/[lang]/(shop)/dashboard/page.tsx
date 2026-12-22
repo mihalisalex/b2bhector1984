@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/session";
 import { getOrdersForAccount } from "@/lib/runtimeOrders";
 import { getAssortmentsForAccount } from "@/lib/data/assortments";
-import { formatEUR, summarizeOrder, TERMS_LABEL, MIN_ORDER_PAIRS } from "@/lib/pricing";
+import { formatEUR, summarizeOrder, MIN_ORDER_PAIRS } from "@/lib/pricing";
 import { formatDate, telHref } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { StatusBadge, buyerStatusLabel } from "@/components/ui/StatusBadge";
@@ -24,14 +24,20 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 export default async function DashboardPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  const d = (await getDictionary(lang as Locale)).dashboard;
   const locale = lang as Locale;
+  const dict = await getDictionary(locale);
+  const d = dict.dashboard;
   const account = await getCurrentAccount();
-  if (!account) redirect("/login");
+  if (!account) redirect(withLocale(locale, "/login"));
 
   const orders = await getOrdersForAccount(account.id);
   const assortments = await getAssortmentsForAccount(account.id);
-  const ytdTotal = orders.reduce((sum, o) => sum + summarizeOrder(o).grandTotal, 0);
+  const termsLabel = { prepay: dict.checkout.termsPrepay, net30: dict.checkout.termsNet30, net60: dict.checkout.termsNet60 }[account.creditTerms];
+  const yearOf = (date: string | Date) => new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Europe/Athens" }).format(new Date(date));
+  const thisYear = yearOf(new Date());
+  const ytdTotal = orders
+    .filter((o) => o.status !== "cancelled" && yearOf(o.placedAt) === thisYear)
+    .reduce((sum, o) => sum + summarizeOrder(o).grandTotal, 0);
 
   return (
     <div className="mx-auto max-w-[1400px] px-6 py-8 lg:px-10">
@@ -41,8 +47,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
           <p className="mt-1 text-sm text-ink-soft">{account.businessName} · {account.storeLocation}</p>
         </div>
         <div className="flex gap-2">
-          <LinkButton href="/catalogue" variant="secondary" size="sm">{d.browseCatalogue}</LinkButton>
-          <LinkButton href="/quick-order" size="sm">{d.newOrder}</LinkButton>
+          <LinkButton href={withLocale(locale, "/catalogue")} variant="secondary" size="sm">{d.browseCatalogue}</LinkButton>
+          <LinkButton href={withLocale(locale, "/quick-order")} size="sm">{d.newOrder}</LinkButton>
         </div>
       </div>
 
@@ -50,7 +56,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ lang
         <div className="border border-stone-300 bg-white p-5 lg:col-span-2">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{d.account}</h2>
           <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Stat label={d.termsShort} value={TERMS_LABEL[account.creditTerms]} />
+            <Stat label={d.termsShort} value={termsLabel} />
             <Stat label={d.minimumOrder} value={t(d.pairsValue, { count: account.minOrderPairs ?? MIN_ORDER_PAIRS })} />
             <Stat label={d.ytdOrdered} value={formatEUR(ytdTotal, locale)} isPrice />
           </div>

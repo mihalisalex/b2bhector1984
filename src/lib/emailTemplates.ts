@@ -103,7 +103,6 @@ export function buildOrderConfirmationEmailBody(
   order: { id: string },
   contactName: string,
   madeToOrderLeadTimeDays?: number,
-  hasPreOrderLines = false,
   attachedInvoice = false,
 ): string {
   const notes: string[] = [];
@@ -111,8 +110,7 @@ export function buildOrderConfirmationEmailBody(
   if (madeToOrderLeadTimeDays) {
     notes.push(t(dict.madeToOrderNote, { days: madeToOrderLeadTimeDays }));
   }
-  if (hasPreOrderLines) notes.push(dict.preOrderNote);
-  if (madeToOrderLeadTimeDays || hasPreOrderLines) notes.push(dict.inStockShipsNote);
+  if (madeToOrderLeadTimeDays) notes.push(dict.inStockShipsNote);
   const productionNote = notes.length > 0 ? ` ${notes.join(" ")}` : "";
   const body = t(dict.orderConfirmationBody, { id: order.id });
   return `${greet(dict, contactName)}\n\n${body}${productionNote}\n\n${dict.signoff}`;

@@ -7,6 +7,7 @@ import { getAccountByEmail } from "@/lib/data/accounts";
 import { logAudit } from "@/lib/data/auditLog";
 import { sendEmail } from "@/lib/email";
 import { buildInviteEmailBody, textToHtml } from "@/lib/emailTemplates";
+import { isEmail } from "@/lib/contact";
 import { waLinkTo } from "@/lib/whatsapp";
 import { isKnownCountry } from "@/lib/countries";
 import { getDictionary } from "@/i18n/getDictionary";
@@ -22,8 +23,6 @@ export interface InviteState {
   /** Click-to-send WhatsApp message to the shop, when a mobile was given. */
   whatsappLink?: string;
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Invite a shop the business already sells to: creates an application that is already
@@ -49,7 +48,7 @@ export async function inviteShop(_prev: InviteState, formData: FormData): Promis
   const locale: Locale = (LOCALES as readonly string[]).includes(localeRaw) ? (localeRaw as Locale) : country === "GR" || country === "CY" ? "el" : "en";
 
   if (!businessName || !contactName || !email) return { error: "Συμπλήρωσε κατάστημα, όνομα και email." };
-  if (!EMAIL_RE.test(email)) return { error: `Το «${email}» δεν μοιάζει με email.` };
+  if (!isEmail(email)) return { error: `Το «${email}» δεν μοιάζει με email.` };
   if (!isKnownCountry(country)) return { error: "Διάλεξε χώρα από τη λίστα." };
   if (!Number.isFinite(priceMultiplier) || priceMultiplier <= 0 || priceMultiplier > 5) {
     return { error: "Ο συντελεστής τιμής πρέπει να είναι από 0,01 έως 5 (1 = κανονικές τιμές)." };
@@ -59,12 +58,12 @@ export async function inviteShop(_prev: InviteState, formData: FormData): Promis
     return { error: `Το ${email} έχει ήδη αίτηση ή πρόσκληση σε αναμονή. Ξαναστείλε την από τις Αιτήσεις.` };
   }
 
-  const id = await insertInvitedApplication({ businessName, contactName, email, phone, country, city, vatNumber, repId, priceMultiplier });
+  const id = await insertInvitedApplication({ businessName, contactName, email, phone, country, city, vatNumber, repId, priceMultiplier, locale });
   // The shop's own language and domain: .gr for Greek, .com (/de, /fr) otherwise.
   const link = urlForLocale(locale, `/apply/pending?app=${id}`);
 
   const e = (await getDictionary(locale)).email;
-  await sendEmail({
+  const sent = await sendEmail({
     to: email,
     subject: e.inviteSubject,
     html: textToHtml(buildInviteEmailBody(e, contactName, businessName, link), e.inviteSubject, e, locale),
@@ -75,5 +74,12 @@ export async function inviteShop(_prev: InviteState, formData: FormData): Promis
 
   const firstName = contactName.split(" ")[0] || contactName;
   const whatsappLink = waLinkTo(phone, t(e.inviteWhatsapp, { name: firstName, business: businessName, link })) ?? undefined;
+  if (!sent) {
+    return {
+      error: `Η πρόσκληση αποθηκεύτηκε, αλλά το email στο ${email} δεν στάλθηκε. Στείλε το link παρακάτω ή ξαναστείλε την από τις Αιτήσεις.`,
+      link,
+      whatsappLink,
+    };
+  }
   return { success: `Η πρόσκληση στάλθηκε στο ${email}.`, link, whatsappLink };
 }

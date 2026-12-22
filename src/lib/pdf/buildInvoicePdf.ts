@@ -1,7 +1,7 @@
 import "server-only";
 import { renderToBuffer } from "@react-pdf/renderer";
 import sharp from "sharp";
-import { getBoxType } from "@/lib/data/boxTypes";
+import { boxLabel, getBoxType } from "@/lib/data/boxTypes";
 import { getStyleImageUrl } from "@/lib/data/styleLabels";
 import { SITE_URL } from "@/lib/siteUrl";
 import { summarizeOrder } from "@/lib/pricing";
@@ -100,6 +100,8 @@ async function fetchImageDataUri(url: string): Promise<string | undefined> {
  * left as a live URL for react-pdf to fetch itself.
  */
 export async function buildInvoicePdf(input: BuildInvoicePdfInput): Promise<Buffer> {
+  const dict = await getDictionary(input.locale ?? DEFAULT_LOCALE);
+
   // One fetch per unique style, not per line — an order commonly has several lines
   // (colorways/box sizes) against the same style, and they all show the same photo.
   const uniqueStyles = new Map<string, Style>();
@@ -121,7 +123,7 @@ export async function buildInvoicePdf(input: BuildInvoicePdfInput): Promise<Buff
     return {
       styleName: style?.name ?? line.styleId,
       colorwayName: colorway?.name ?? line.colorwayId,
-      boxLabel: box.label,
+      boxLabel: boxLabel(dict, box),
       qty: line.qty,
       unitPrice: line.unitPrice,
       lineTotal: line.qty * box.totalPairs * line.unitPrice,
@@ -158,7 +160,7 @@ export async function buildInvoicePdf(input: BuildInvoicePdfInput): Promise<Buff
       // The buyer's language. `locale` is threaded in by the caller rather than read from
       // the request here, because one of the two call sites (the order-confirmation email)
       // renders inside `after()`, where no request remains.
-      dict: (await getDictionary(input.locale ?? DEFAULT_LOCALE)).pdf,
+      dict: dict.pdf,
       locale: input.locale ?? DEFAULT_LOCALE,
       tax: taxIdentity.incomplete ? undefined : { afm: taxIdentity.afm, doy: taxIdentity.doy },
     }),
