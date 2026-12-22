@@ -197,26 +197,26 @@ function EntityForm({
           placeholder={target.path}
         />
         <SelectField
-          label="Robots"
+          label="Αναζητήσεις (robots)"
           name="robots"
           defaultValue={override?.robots ?? "index,follow"}
           disabled={!canEdit}
           options={[
-            { value: "index,follow", label: "Index, Follow" },
-            { value: "noindex,follow", label: "No Index, Follow" },
-            { value: "index,nofollow", label: "Index, No Follow" },
-            { value: "noindex,nofollow", label: "No Index, No Follow" },
+            { value: "index,follow", label: "Εμφάνιση στις αναζητήσεις" },
+            { value: "noindex,follow", label: "Χωρίς εμφάνιση" },
+            { value: "index,nofollow", label: "Εμφάνιση, χωρίς τα links της" },
+            { value: "noindex,nofollow", label: "Χωρίς εμφάνιση, χωρίς τα links της" },
           ]}
         />
       </div>
 
       <fieldset className="space-y-4 border border-stone-300 bg-white p-4">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Open Graph</legend>
-        <TextField label="OG title" name="ogTitle" defaultValue={override?.ogTitle} disabled={!canEdit} placeholder={effectiveTitle} />
-        <TextAreaField label="OG description" name="ogDescription" defaultValue={override?.ogDescription} rows={2} disabled={!canEdit} />
+        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Κοινοποίηση (Open Graph)</legend>
+        <TextField label="Τίτλος κοινοποίησης" name="ogTitle" defaultValue={override?.ogTitle} disabled={!canEdit} placeholder={effectiveTitle} />
+        <TextAreaField label="Περιγραφή κοινοποίησης" name="ogDescription" defaultValue={override?.ogDescription} rows={2} disabled={!canEdit} />
         <div>
           <label htmlFor="ogImageUrl" className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">
-            OG image URL
+            Φωτογραφία κοινοποίησης (URL)
           </label>
           <input
             id="ogImageUrl"
@@ -232,17 +232,17 @@ function EntityForm({
       <fieldset className="space-y-4 border border-stone-300 bg-white p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">X / Twitter</legend>
         <p className="text-xs text-ink-soft">Άφησέ το κενό για τις τιμές Open Graph.</p>
-        <TextField label="Twitter title" name="twitterTitle" defaultValue={override?.twitterTitle} disabled={!canEdit} />
-        <TextAreaField label="Twitter description" name="twitterDescription" defaultValue={override?.twitterDescription} rows={2} disabled={!canEdit} />
-        <TextField label="Twitter image URL" name="twitterImageUrl" defaultValue={override?.twitterImageUrl} disabled={!canEdit} />
+        <TextField label="Τίτλος για X" name="twitterTitle" defaultValue={override?.twitterTitle} disabled={!canEdit} />
+        <TextAreaField label="Περιγραφή για X" name="twitterDescription" defaultValue={override?.twitterDescription} rows={2} disabled={!canEdit} />
+        <TextField label="Φωτογραφία για X (URL)" name="twitterImageUrl" defaultValue={override?.twitterImageUrl} disabled={!canEdit} />
         <SelectField
           label="Τύπος κάρτας"
           name="twitterCard"
           defaultValue={override?.twitterCard ?? "summary_large_image"}
           disabled={!canEdit}
           options={[
-            { value: "summary_large_image", label: "Summary, large image" },
-            { value: "summary", label: "Summary" },
+            { value: "summary_large_image", label: "Μεγάλη φωτογραφία" },
+            { value: "summary", label: "Μικρή φωτογραφία" },
           ]}
         />
       </fieldset>

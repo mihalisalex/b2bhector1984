@@ -12,6 +12,7 @@ import { waLinkTo } from "@/lib/whatsapp";
 import { isKnownCountry } from "@/lib/countries";
 import { getDictionary } from "@/i18n/getDictionary";
 import { urlForLocale } from "@/i18n/domains";
+import { greekVocative, greetingFirstName } from "@/i18n/greek";
 import { t } from "@/i18n/format";
 import { LOCALES, type Locale } from "@/i18n/config";
 
@@ -72,8 +73,9 @@ export async function inviteShop(_prev: InviteState, formData: FormData): Promis
   revalidatePath("/admin/applications");
   revalidatePath("/admin/invite");
 
-  const firstName = contactName.split(" ")[0] || contactName;
-  const whatsappLink = waLinkTo(phone, t(e.inviteWhatsapp, { name: firstName, business: businessName, link })) ?? undefined;
+  const firstName = greetingFirstName(contactName);
+  const greeting = locale === "el" ? greekVocative(firstName) : firstName;
+  const whatsappLink = waLinkTo(phone, t(e.inviteWhatsapp, { name: greeting, business: businessName, link }).replace(" ,", ",")) ?? undefined;
   if (!sent) {
     return {
       error: `Η πρόσκληση αποθηκεύτηκε, αλλά το email στο ${email} δεν στάλθηκε. Στείλε το link παρακάτω ή ξαναστείλε την από τις Αιτήσεις.`,

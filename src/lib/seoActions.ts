@@ -1,10 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { getCurrentAccount } from "@/lib/session";
+import { requirePermission } from "@/lib/adminGuard";
 import { logAudit } from "@/lib/data/auditLog";
-import { hasPermission } from "@/lib/data/permissions";
 import { updateSeoLocaleOverrides, type SeoLocaleOverrides, updateSeoSettings, type SeoSettingsPatch } from "@/lib/data/seoSettings";
 import {
   createRedirect,
@@ -41,15 +39,7 @@ import type { FormState } from "@/lib/actions";
  * Every write goes through `runOrError`, so a failed save is a message and not a 500.
  */
 
-async function requireSeoPermission() {
-  const account = await getCurrentAccount();
-  if (!account || account.role !== "admin") redirect("/login");
-  const allowed = await hasPermission(account.adminRole, "products.seo");
-  if (!allowed) {
-    throw new Error(`Your role (${account.adminRole ?? "admin"}) doesn't have the "products.seo" permission.`);
-  }
-  return account;
-}
+const requireSeoPermission = () => requirePermission("products.seo");
 
 function revalidateSeoAdmin() {
   revalidatePath("/admin/seo");
@@ -170,7 +160,7 @@ export async function updateSeoSettingsAction(_prev: FormState, formData: FormDa
 
   const warning =
     section === "indexing" && patch.commerceIndexable
-      ? " Catalogue and product pages are now advertised to search engines. Trade pricing stays behind the login — anonymous visitors and crawlers see the product but not the price."
+      ? " Κατάλογος και προϊόντα εμφανίζονται πλέον στις αναζητήσεις. Οι τιμές φαίνονται μόνο μετά τη σύνδεση."
       : "";
   return { success: `Οι ρυθμίσεις αποθηκεύτηκαν.${warning}` };
 }
@@ -207,7 +197,7 @@ export async function createRedirectAction(_prev: FormState, formData: FormData)
 
   await logAudit(admin.id, "seo.redirect_created", "seo_redirect", normalizePath(fromPath), `→ ${normalizePath(toPath)}`);
   revalidateSeoAdmin();
-  return { success: check.warning ? `Redirect created. ${check.warning}` : "Redirect created." };
+  return { success: check.warning ? `Η ανακατεύθυνση προστέθηκε. ${check.warning}` : "Η ανακατεύθυνση προστέθηκε." };
 }
 
 export async function updateRedirectAction(id: string, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -232,7 +222,7 @@ export async function updateRedirectAction(id: string, _prev: FormState, formDat
 
   await logAudit(admin.id, "seo.redirect_updated", "seo_redirect", id);
   revalidateSeoAdmin();
-  return { success: check.warning ? `Redirect updated. ${check.warning}` : "Redirect updated." };
+  return { success: check.warning ? `Η ανακατεύθυνση ενημερώθηκε. ${check.warning}` : "Η ανακατεύθυνση ενημερώθηκε." };
 }
 
 export async function deleteRedirectAction(id: string): Promise<void> {
@@ -284,19 +274,19 @@ export async function importRedirectsAction(_prev: FormState, formData: FormData
     // Skip a header row.
     if (index === 0 && /^(from|source|old)/i.test(from ?? "")) continue;
     if (!from || !to) {
-      errors.push(`Line ${index + 1}: needs both a source and a destination.`);
+      errors.push(`Γραμμή ${index + 1}: θέλει και αρχική και τελική διεύθυνση.`);
       continue;
     }
 
     const statusCode = Number(status) || 301;
     if (![301, 302, 307, 308].includes(statusCode)) {
-      errors.push(`Line ${index + 1}: "${status}" isn't a supported status code.`);
+      errors.push(`Γραμμή ${index + 1}: ο κωδικός «${status}» δεν υποστηρίζεται.`);
       continue;
     }
 
     const check = validateRedirect({ fromPath: from, toPath: to }, running);
     if (!check.ok) {
-      errors.push(`Line ${index + 1}: ${check.error}`);
+      errors.push(`Γραμμή ${index + 1}: ${check.error}`);
       continue;
     }
 
@@ -305,15 +295,15 @@ export async function importRedirectsAction(_prev: FormState, formData: FormData
       running.push({ fromPath: from, toPath: to });
       imported++;
     } catch (err) {
-      errors.push(`Line ${index + 1}: ${friendlyDbError(err)}`);
+      errors.push(`Γραμμή ${index + 1}: ${friendlyDbError(err)}`);
     }
   }
 
   await logAudit(admin.id, "seo.redirects_imported", "seo_redirect", `${imported} rules`);
   revalidateSeoAdmin();
 
-  if (imported === 0) return { error: errors.slice(0, 5).join(" ") || "Nothing imported." };
-  const suffix = errors.length ? ` ${errors.length} row(s) skipped: ${errors.slice(0, 3).join(" ")}` : "";
+  if (imported === 0) return { error: errors.slice(0, 5).join(" ") || "Δεν εισήχθη τίποτα." };
+  const suffix = errors.length ? ` Παραλείφθηκαν ${errors.length}: ${errors.slice(0, 3).join(" ")}` : "";
   return { success: `Εισήχθησαν ${imported} ανακατευθύνσεις.${suffix}` };
 }
 
@@ -441,7 +431,7 @@ export async function generateMissingProductSeoAction(_prev: FormState, formData
   revalidateSeoAdmin();
   revalidateSeoSurfaces();
   return {
-    success: updated === 0 ? "Every product already has a title and description." : `Filled in SEO copy for ${updated} product${updated === 1 ? "" : "s"}.`,
+    success: updated === 0 ? "Όλα τα προϊόντα έχουν ήδη τίτλο και περιγραφή." : `Γράφτηκαν κείμενα SEO σε ${updated} προϊόντα.`,
   };
 }
 
@@ -541,7 +531,7 @@ export async function bulkEditProductSeoAction(_prev: FormState, formData: FormD
     }
   }
 
-  if (updated === 0) return { error: failures[0] ?? "Nothing was updated." };
+  if (updated === 0) return { error: failures[0] ?? "Δεν άλλαξε τίποτα." };
 
   await logAudit(admin.id, "seo.bulk_edit", "style", `${field} on ${updated} products`);
   revalidatePath("/admin/products");

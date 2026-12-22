@@ -2,23 +2,24 @@
 
 import { formatEUR, summarizeOrder } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
+import { ORDER_STATUS_EL, TERMS_EL } from "@/lib/orderLabels";
 import { toCsv } from "@/lib/csv";
 import type { AdminOrder } from "@/lib/runtimeOrders";
 
 export function OrdersCsvExportButton({ orders }: { orders: AdminOrder[] }) {
   function exportCsv() {
-    const header = ["Order", "Business", "Placed", "Terms", "Status", "Subtotal (EUR)", "VAT (EUR)", "Total (EUR)"];
+    const header = ["Παραγγελία", "Κατάστημα", "Ημερομηνία", "Όροι", "Κατάσταση", "Καθαρή αξία", "ΦΠΑ", "Σύνολο"];
     const rows = orders.map((o) => {
       const { total, vatTotal, grandTotal } = summarizeOrder(o);
       return [
         o.id,
         o.businessName,
-        formatDate(o.placedAt),
-        o.terms.toUpperCase(),
-        o.status,
-        formatEUR(total),
-        formatEUR(vatTotal),
-        formatEUR(grandTotal),
+        formatDate(o.placedAt, "el"),
+        TERMS_EL[o.terms],
+        ORDER_STATUS_EL[o.status],
+        formatEUR(total, "el"),
+        formatEUR(vatTotal, "el"),
+        formatEUR(grandTotal, "el"),
       ];
     });
     const csv = toCsv([header, ...rows]);

@@ -13,10 +13,10 @@ const initialState: FormState = {};
 type Section = "general" | "indexing" | "organization" | "schema";
 
 const SECTIONS: { id: Section; label: string; blurb: string }[] = [
-  { id: "general", label: "Προεπιλογές και κοινωνικά δίκτυα", blurb: "The title, description and share card used wherever a page doesn't set its own." },
-  { id: "indexing", label: "Ευρετηρίαση", blurb: "What search engines are allowed to crawl and index." },
-  { id: "organization", label: "Επιχείρηση", blurb: "Business identity — feeds the Organization / LocalBusiness structured data." },
-  { id: "schema", label: "Δομημένα δεδομένα", blurb: "Which JSON-LD types this site emits." },
+  { id: "general", label: "Προεπιλογές και κοινωνικά δίκτυα", blurb: "Ο τίτλος, η περιγραφή και η εικόνα κοινοποίησης για όσες σελίδες δεν έχουν δικά τους." },
+  { id: "indexing", label: "Ευρετηρίαση", blurb: "Τι επιτρέπεται να διαβάζουν και να δείχνουν οι μηχανές αναζήτησης." },
+  { id: "organization", label: "Επιχείρηση", blurb: "Τα στοιχεία της επιχείρησης, όπως τα διαβάζει η Google." },
+  { id: "schema", label: "Δομημένα δεδομένα", blurb: "Ποια δομημένα δεδομένα (JSON-LD) στέλνει το site." },
 ];
 
 export function SeoSettingsForm({
@@ -127,8 +127,7 @@ function GeneralSection({
           placeholder="%s — Hector Footwear Wholesale"
         />
         <p className="mt-1 text-xs text-ink-soft">
-          <code className="font-mono-tab">%s</code> is replaced by each page&rsquo;s own title. The homepage
-          opts out so its title doesn&rsquo;t read &ldquo;… Wholesale — … Wholesale&rdquo;.
+          <code className="font-mono-tab">%s</code> γίνεται ο τίτλος της κάθε σελίδας. Η αρχική δεν ακολουθεί το πρότυπο.
         </p>
       </div>
 
@@ -171,12 +170,12 @@ function GeneralSection({
         name="defaultOgImageUrl"
         defaultValue={settings.defaultOgImageUrl}
         disabled={!canEdit}
-        placeholder="https://… (1200×630 works best)"
+        placeholder="https://… (ιδανικά 1200×630)"
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="X / Twitter site handle" name="twitterSite" defaultValue={settings.twitterSite} disabled={!canEdit} placeholder="@hectorfootwear" />
-        <TextField label="X / Twitter creator handle" name="twitterCreator" defaultValue={settings.twitterCreator} disabled={!canEdit} placeholder="@hectorfootwear" />
+        <TextField label="Λογαριασμός X / Twitter" name="twitterSite" defaultValue={settings.twitterSite} disabled={!canEdit} placeholder="@hectorfootwear" />
+        <TextField label="Λογαριασμός δημιουργού στο X / Twitter" name="twitterCreator" defaultValue={settings.twitterCreator} disabled={!canEdit} placeholder="@hectorfootwear" />
       </div>
 
       <SelectField
@@ -185,8 +184,8 @@ function GeneralSection({
         defaultValue={settings.defaultTwitterCard}
         disabled={!canEdit}
         options={[
-          { value: "summary_large_image", label: "Summary, large image" },
-          { value: "summary", label: "Summary" },
+          { value: "summary_large_image", label: "Μεγάλη φωτογραφία" },
+          { value: "summary", label: "Μικρή φωτογραφία" },
         ]}
       />
 
@@ -241,11 +240,9 @@ function IndexingSection({ settings, canEdit }: { settings: SeoSettings; canEdit
 
         {indexable && (
           <p className="mt-3 border border-stone-300 bg-stone-100 px-3 py-2 text-xs text-ink">
-            <strong>Οι τιμές μένουν ιδιωτικές.</strong> The catalogue and product pages are readable
-            without a login, so Google can crawl and list them — names, photography, colourways,
-            materials and specifications. Wholesale prices, MSRP and the order form are shown only
-            to signed-in approved accounts, and the price is withheld from the pages&rsquo;
-            structured data too.
+            <strong>Οι τιμές μένουν ιδιωτικές.</strong> Κατάλογος και προϊόντα ανοίγουν χωρίς σύνδεση, οπότε η Google διαβάζει
+            ονόματα, φωτογραφίες, χρώματα και υλικά. Χονδρική, λιανική και φόρμα παραγγελίας φαίνονται
+            μόνο σε εγκεκριμένους πελάτες.
           </p>
         )}
       </fieldset>
@@ -253,7 +250,7 @@ function IndexingSection({ settings, canEdit }: { settings: SeoSettings; canEdit
       <fieldset className="space-y-3 border border-stone-300 bg-white p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Ανίχνευση</legend>
         <CheckboxField
-          label="Serve robots.txt normally (uncheck to block all crawlers — staging only)"
+          label="Κανονική λειτουργία του robots.txt (χωρίς τικ κλείνει όλο το site για τις μηχανές αναζήτησης)"
           name="robotsEnabled"
           defaultChecked={settings.robotsEnabled}
           disabled={!canEdit}
@@ -275,14 +272,14 @@ function IndexingSection({ settings, canEdit }: { settings: SeoSettings; canEdit
       </fieldset>
 
       <TextAreaField
-        label="Extra disallowed paths (one per line)"
+        label="Επιπλέον σελίδες που αποκλείονται (μία σε κάθε γραμμή)"
         name="extraDisallow"
         defaultValue={settings.extraDisallow.join("\n")}
         rows={4}
         disabled={!canEdit}
       />
       <TextAreaField
-        label="Extra allowed paths (one per line)"
+        label="Επιπλέον σελίδες που επιτρέπονται (μία σε κάθε γραμμή)"
         name="extraAllow"
         defaultValue={settings.extraAllow.join("\n")}
         rows={3}
@@ -342,14 +339,13 @@ function OrganizationSection({
         disabled={!canEdit}
       />
       <p className="-mt-3 text-xs text-ink-soft">
-        These become the <code className="font-mono-tab">sameAs</code> array, which is how Google links
-        this site to the brand&rsquo;s social accounts.
+        Έτσι συνδέει η Google το site με τους λογαριασμούς σου στα κοινωνικά δίκτυα.
       </p>
 
       <fieldset className="space-y-3 border border-stone-300 bg-white p-4">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">Τοπική επιχείρηση</legend>
         <CheckboxField
-          label="Publish as a LocalBusiness (only if there's a real showroom or trade counter)"
+          label="Δήλωση ως τοπική επιχείρηση (μόνο αν υπάρχει χώρος που δέχεται πελάτες)"
           name="localBusinessEnabled"
           defaultChecked={settings.localBusinessEnabled}
           disabled={!canEdit}
@@ -377,21 +373,17 @@ function SchemaSection({ settings, canEdit }: { settings: SeoSettings; canEdit: 
 
       <div className="space-y-3 border border-stone-300 bg-white p-4">
         <CheckboxField label="Organization / LocalBusiness" name="schemaOrganization" defaultChecked={settings.schemaOrganization} disabled={!canEdit} />
-        <CheckboxField label="WebSite (and sitelinks search box)" name="schemaWebsite" defaultChecked={settings.schemaWebsite} disabled={!canEdit} />
+        <CheckboxField label="WebSite (και πεδίο αναζήτησης στην Google)" name="schemaWebsite" defaultChecked={settings.schemaWebsite} disabled={!canEdit} />
         <CheckboxField label="BreadcrumbList" name="schemaBreadcrumbs" defaultChecked={settings.schemaBreadcrumbs} disabled={!canEdit} />
         <CheckboxField label="Product / Offer / Brand" name="schemaProduct" defaultChecked={settings.schemaProduct} disabled={!canEdit} />
-        <CheckboxField label="FAQPage (on /faq)" name="schemaFaq" defaultChecked={settings.schemaFaq} disabled={!canEdit} />
+        <CheckboxField label="FAQPage (στη σελίδα /faq)" name="schemaFaq" defaultChecked={settings.schemaFaq} disabled={!canEdit} />
       </div>
 
       <div className="border border-stone-300 bg-stone-50 px-4 py-3 text-xs text-ink-soft">
-        <p className="font-semibold text-ink">Why there&rsquo;s no rating or review schema</p>
+        <p className="font-semibold text-ink">Γιατί δεν υπάρχουν αστέρια και κριτικές</p>
         <p className="mt-1">
-          This app has no reviews or ratings feature, so there is no genuine data to mark up. Google&rsquo;s
-          structured-data policy requires rating markup to reflect real user-submitted ratings, and
-          inventing numbers risks a manual action against the whole domain. If a reviews feature is
-          built later, <code className="font-mono-tab">AggregateRating</code> and{" "}
-          <code className="font-mono-tab">Review</code> can be added to{" "}
-          <code className="font-mono-tab">buildProductSchema</code> then.
+          Το site δεν έχει κριτικές πελατών. Η Google δέχεται αστέρια μόνο από πραγματικές κριτικές, και
+          ψεύτικα νούμερα μπορεί να φέρουν ποινή σε όλο το site.
         </p>
       </div>
 
@@ -421,7 +413,7 @@ function LocaleBar({ section, locale }: { section: Section; locale: string }) {
   return (
     <div className="border border-stone-300 bg-stone-100 p-3">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
-        Language — these fields are stored per language
+        Γλώσσα: τα πεδία αυτά αποθηκεύονται χωριστά για κάθε γλώσσα
       </p>
       <div className="flex flex-wrap gap-2">
         {LOCALE_TABS.map((item) => (

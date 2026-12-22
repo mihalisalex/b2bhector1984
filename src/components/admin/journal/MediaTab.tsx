@@ -13,7 +13,7 @@ export function MediaTab({ post }: { post: JournalPost }) {
         {post.featuredImageUrl ? (
           <Image
             src={post.featuredImageUrl}
-            alt={`${post.title} featured image`}
+            alt={`Φωτογραφία άρθρου: ${post.title}`}
             fill
             sizes="(min-width: 1024px) 576px, 100vw"
             className="object-cover"

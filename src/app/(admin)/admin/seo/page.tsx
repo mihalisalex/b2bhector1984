@@ -125,7 +125,7 @@ function IndexingPolicyCard({ indexable, robotsEnabled }: { indexable: boolean; 
       <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Πολιτική ευρετηρίασης</p>
       {indexable ? (
         <p className="mt-1.5 text-ink">
-          <strong>Ο κατάλογος είναι δημόσιος.</strong> Κατάλογος και προϊόντα εμφανίζονται στο robots.txt και στο sitemap και επιτρέπεται η ευρετηρίαση, άρα <strong>οι χονδρικές τιμές μπορεί να φανούν στις αναζητήσεις.</strong> Είναι σωστό μόνο αν το θέλεις συνειδητά.
+          <strong>Ο κατάλογος είναι δημόσιος.</strong> Κατάλογος και προϊόντα μπορούν να εμφανιστούν στις αναζητήσεις. Οι χονδρικές τιμές φαίνονται μόνο σε εγκεκριμένους πελάτες.
         </p>
       ) : (
         <p className="mt-1.5 text-ink">

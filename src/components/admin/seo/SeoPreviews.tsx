@@ -62,10 +62,10 @@ export function SerpPreview({ title, description, path }: { title: string; descr
       <div className="mt-3 max-w-[600px] font-sans">
         <p className="truncate text-xs text-[#4d5156]">{displayUrl(path)}</p>
         <p className="mt-0.5 text-[18px] leading-snug text-[#1a0dab]">
-          {truncate(title || "Untitled page", TITLE_MAX)}
+          {truncate(title || "Χωρίς τίτλο", TITLE_MAX)}
         </p>
         <p className="mt-0.5 text-[13px] leading-snug text-[#4d5156]">
-          {description ? truncate(description, DESCRIPTION_MAX) : "No meta description — Google will invent one from the page copy."}
+          {description ? truncate(description, DESCRIPTION_MAX) : "Χωρίς περιγραφή: η Google θα διαλέξει δικό της κείμενο από τη σελίδα."}
         </p>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -93,7 +93,7 @@ export function SocialPreview({
 
   return (
     <div className="border border-stone-300 bg-white p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{network} preview</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Προεπισκόπηση {network}</p>
       <div className={`mt-2 overflow-hidden border border-stone-300 ${large ? "max-w-sm" : "flex max-w-sm items-stretch"}`}>
         <div className={large ? "relative aspect-[1.91/1] w-full bg-stone-200" : "relative aspect-square w-24 shrink-0 bg-stone-200"}>
           {imageUrl ? (
@@ -103,7 +103,7 @@ export function SocialPreview({
             // style instead of failing to render entirely.
             <span
               role="img"
-              aria-label={`${network} share image preview`}
+              aria-label={`Φωτογραφία κοινοποίησης, ${network}`}
               className="absolute inset-0 bg-cover bg-center"
               style={{ backgroundImage: `url("${imageUrl.replace(/"/g, "%22")}")` }}
             />
@@ -115,7 +115,7 @@ export function SocialPreview({
         </div>
         <div className="min-w-0 p-2">
           <p className="truncate text-[11px] uppercase tracking-wide text-ink-soft">hectorfootwear.gr</p>
-          <p className="truncate text-sm font-semibold text-ink">{title || "Untitled"}</p>
+          <p className="truncate text-sm font-semibold text-ink">{title || "Χωρίς τίτλο"}</p>
           <p className="line-clamp-2 text-xs text-ink-soft">{description}</p>
         </div>
       </div>
@@ -134,7 +134,7 @@ export function StructuredDataPreview({ schema, testUrl }: { schema: unknown; te
     <div>
       <div className="mb-1 flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-          Structured data (JSON-LD) — generated from live product data
+          Δομημένα δεδομένα (JSON-LD), από τα στοιχεία του προϊόντος
         </p>
         {testUrl && (
           <a

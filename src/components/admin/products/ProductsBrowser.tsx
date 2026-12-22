@@ -68,8 +68,8 @@ export function ProductsBrowser({ items, closedSeasons }: { items: ProductRow[];
   function applyBulk() {
     const ids = Array.from(selected);
     if (bulkMode === "delete" && !confirm(
-      `Οριστική διαγραφή ${ids.length} προϊόντων; Δεν αναιρείται: φεύγουν και οι φωτογραφίες και τα έγγραφά τους. ` +
-      `Οι παλιές παραγγελίες κρατούν τις γραμμές τους, αλλά το προϊόν θα φαίνεται διαγραμμένο.`,
+      `Οριστική διαγραφή ${ids.length} προϊόντων; Δεν αναιρείται: φεύγουν και από τη σελίδα τους οι φωτογραφίες. ` +
+      `Όσα υπάρχουν σε παραγγελίες δεν διαγράφονται· βάλ’ τα σε «Αποσύρθηκε».`,
     )) return;
     startTransition(async () => {
       let result: FormState;
@@ -96,7 +96,7 @@ export function ProductsBrowser({ items, closedSeasons }: { items: ProductRow[];
     ];
     const rows = items.map((p) => [
       p.styleNumber, p.name, p.category, p.brandName, p.supplierName ?? "", p.basePrice, p.salePrice ?? "", p.costPrice,
-      p.marginPct, p.onHand, p.reserved, p.derivedStatus, p.featured ? "Yes" : "No", formatDate(p.createdAt),
+      p.marginPct, p.onHand, p.reserved, p.derivedStatus, p.featured ? "Yes" : "No", formatDate(p.createdAt, "el"),
     ]);
     download(toCsv([header, ...rows]), "hector-footwear-products.csv");
   }
@@ -271,8 +271,8 @@ export function ProductsBrowser({ items, closedSeasons }: { items: ProductRow[];
                   </td>
                   <td className="hidden px-3 py-2 text-ink-soft lg:table-cell">{categoryName(p.category)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums text-ink">
-                    {onSale && <span className="block text-xs text-ink-soft line-through">{formatEUR(p.basePrice)}</span>}
-                    {formatEUR(onSale ? p.salePrice! : p.basePrice)}
+                    {onSale && <span className="block text-xs text-ink-soft line-through">{formatEUR(p.basePrice, "el")}</span>}
+                    {formatEUR(onSale ? p.salePrice! : p.basePrice, "el")}
                   </td>
                   <td className="hidden px-3 py-2 md:table-cell">
                     <select

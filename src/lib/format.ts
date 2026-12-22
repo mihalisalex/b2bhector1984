@@ -12,7 +12,8 @@
  * serves reads dates day-first. "20 Aug 2026" is unambiguous to all of them.
  *
  * Greek gets `el-GR`, which yields DD/MM/YYYY numerically and Greek month names in the
- * long form ("20 Αυγ 2026").
+ * long form ("20 Αυγ 2026"). Days are counted in Athens, where the business is: the server
+ * runs on UTC, so an order placed just after midnight was dated the day before.
  */
 const DATE_LOCALE: Record<string, string> = {
   en: "en-GB",
@@ -28,7 +29,7 @@ function resolve(locale: string): string {
 /** Long form — "20 Aug 2026" / "20 Αυγ 2026". Used wherever a date is read, not scanned. */
 export function formatDate(iso: string, locale: string = "en"): string {
   const d = new Date(iso);
-  return d.toLocaleDateString(resolve(locale), { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(resolve(locale), { year: "numeric", month: "short", day: "numeric", timeZone: "Europe/Athens" });
 }
 
 /**

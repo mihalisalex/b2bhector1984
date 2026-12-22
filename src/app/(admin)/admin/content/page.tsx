@@ -47,7 +47,7 @@ export default async function AdminContentPage() {
         <div className="relative mt-3 aspect-[21/9] w-full max-w-xl overflow-hidden border border-stone-300 bg-ink">
           <Image
             src={hero.heroImageUrl}
-            alt="Homepage hero image preview"
+            alt="Κεντρική φωτογραφία της αρχικής"
             fill
             sizes="(min-width: 1024px) 576px, 100vw"
             className="object-cover"

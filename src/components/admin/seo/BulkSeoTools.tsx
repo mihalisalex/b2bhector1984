@@ -32,9 +32,9 @@ const FIELDS = [
   { value: "focusKeyword", label: "Βασική λέξη-κλειδί" },
   { value: "secondaryKeywords", label: "Δευτερεύουσες λέξεις-κλειδιά" },
   { value: "canonicalUrl", label: "Canonical URL" },
-  { value: "robots", label: "Robots directive" },
-  { value: "ogTitle", label: "Open Graph title" },
-  { value: "ogDescription", label: "Open Graph description" },
+  { value: "robots", label: "Εμφάνιση στις μηχανές (robots)" },
+  { value: "ogTitle", label: "Τίτλος κοινοποίησης" },
+  { value: "ogDescription", label: "Περιγραφή κοινοποίησης" },
 ];
 
 export function BulkSeoTools({ products, canEdit }: { products: BulkProductRow[]; canEdit: boolean }) {
@@ -88,13 +88,13 @@ export function BulkSeoTools({ products, canEdit }: { products: BulkProductRow[]
       <section>
         <h2 className="font-display text-lg font-bold uppercase tracking-tight text-ink">Μαζική επεξεργασία</h2>
         <p className="mt-1 max-w-3xl text-sm text-ink-soft">
-          Select products, pick a field, and apply one value to all of them. Placeholders{" "}
+          Διάλεξε προϊόντα και πεδίο, και βάλε μία τιμή σε όλα. Τα{" "}
           <code className="font-mono-tab">{"{name}"}</code>,{" "}
           <code className="font-mono-tab">{"{category}"}</code>,{" "}
           <code className="font-mono-tab">{"{season}"}</code>,{" "}
-          <code className="font-mono-tab">{"{styleNumber}"}</code> and{" "}
-          <code className="font-mono-tab">{"{brand}"}</code> are substituted per product — use them, or
-          every selected product ends up with an identical (and duplicate-flagged) value.
+          <code className="font-mono-tab">{"{styleNumber}"}</code> και{" "}
+          <code className="font-mono-tab">{"{brand}"}</code> αλλάζουν σε κάθε προϊόν. Χωρίς αυτά, όλα
+          θα πάρουν το ίδιο ακριβώς κείμενο.
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -116,7 +116,7 @@ export function BulkSeoTools({ products, canEdit }: { products: BulkProductRow[]
             Μόνο όσα δεν έχουν τίτλο ή περιγραφή
           </label>
           <span className="text-xs text-ink-soft">
-            {filtered.length} of {products.length}
+            {filtered.length} από {products.length}
           </span>
           <div className="ml-auto">
             <ExportButton products={filtered} />
@@ -193,7 +193,7 @@ function ValueCell({ value, isCustom }: { value: string; isCustom: boolean }) {
   return (
     <span className={isCustom ? "text-ink" : "text-ink-soft italic"}>
       {value || "—"}
-      {!isCustom && value && <span className="ml-1 not-italic text-[10px] uppercase">(auto)</span>}
+      {!isCustom && value && <span className="ml-1 not-italic text-[10px] uppercase">(αυτόματο)</span>}
     </span>
   );
 }
@@ -212,15 +212,15 @@ function GenerateMissingSeoCard() {
       action={formAction}
       className="border border-stone-300 bg-white p-4"
       onSubmit={(event) => {
-        if (overwrite && !window.confirm("This replaces every hand-written SEO title and description with generated copy. Continue?")) {
+        if (overwrite && !window.confirm("Θα αντικατασταθούν όλοι οι τίτλοι και οι περιγραφές SEO που έγραψες με το χέρι. Να συνεχίσω;")) {
           event.preventDefault();
         }
       }}
     >
       <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Συμπλήρωση όσων λείπουν</h3>
       <p className="mt-1.5 text-sm text-ink-soft">
-        Writes a generated title and meta description for every product that doesn&rsquo;t have one,
-        built from its name, category, tagline and materials.
+        Γράφει αυτόματα τίτλο και περιγραφή στα προϊόντα που δεν έχουν, από το όνομα, την κατηγορία
+        και τα υλικά τους.
       </p>
       <label className="mt-3 flex items-start gap-2 text-sm text-ink">
         <input
@@ -288,7 +288,7 @@ function BulkEditBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
       action={formAction}
       className="mt-4 flex flex-wrap items-end gap-3 border border-stone-300 bg-stone-50 px-4 py-3"
       onSubmit={(event) => {
-        if (!window.confirm(`Apply this value to ${ids.length} product(s)? Existing values will be replaced.`)) {
+        if (!window.confirm(`Να μπει αυτή η τιμή σε ${ids.length} προϊόντα; Θα αντικαταστήσει ό,τι έχουν τώρα.`)) {
           event.preventDefault();
         }
       }}
@@ -296,7 +296,7 @@ function BulkEditBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
       {ids.map((id) => (
         <input key={id} type="hidden" name="ids" value={id} />
       ))}
-      <span className="self-center text-sm text-ink">{ids.length} selected</span>
+      <span className="self-center text-sm text-ink">{ids.length} επιλεγμένα</span>
 
       <label className="block">
         <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">Πεδίο</span>
@@ -316,10 +316,10 @@ function BulkEditBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
         <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-ink-soft">Τιμή</span>
         {field === "robots" ? (
           <select name="value" className="w-full border border-stone-300 bg-white px-3 py-2 text-sm">
-            <option value="index,follow">Index, Follow</option>
-            <option value="noindex,follow">No Index, Follow</option>
-            <option value="index,nofollow">Index, No Follow</option>
-            <option value="noindex,nofollow">No Index, No Follow</option>
+            <option value="index,follow">Εμφάνιση στις αναζητήσεις</option>
+            <option value="noindex,follow">Χωρίς εμφάνιση</option>
+            <option value="index,nofollow">Εμφάνιση, χωρίς τα links της</option>
+            <option value="noindex,nofollow">Χωρίς εμφάνιση, χωρίς τα links της</option>
           </select>
         ) : (
           <input

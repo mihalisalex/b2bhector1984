@@ -76,7 +76,7 @@ export class ProformaError extends Error {}
 
 /** Narrows unknown JSON from the request body into a draft, or throws with a usable reason. */
 export function parseProformaDraft(input: unknown): ProformaDraft {
-  if (typeof input !== "object" || input === null) throw new ProformaError("Malformed request body.");
+  if (typeof input !== "object" || input === null) throw new ProformaError("Δεν διαβάστηκε το προτιμολόγιο.");
   const raw = input as Record<string, unknown>;
 
   const recipientRaw = (raw.recipient ?? {}) as Record<string, unknown>;
@@ -84,40 +84,40 @@ export function parseProformaDraft(input: unknown): ProformaDraft {
 
   const businessName = str(recipientRaw.businessName);
   const contactName = str(recipientRaw.contactName);
-  if (!businessName) throw new ProformaError("Business name is required — it is who the proforma is addressed to.");
+  if (!businessName) throw new ProformaError("Συμπλήρωσε επωνυμία.");
 
   const terms = raw.terms;
   if (typeof terms !== "string" || !TERMS.includes(terms as CreditTerms)) {
-    throw new ProformaError("Choose payment terms: prepay, net 30 or net 60.");
+    throw new ProformaError("Διάλεξε όρους πληρωμής.");
   }
 
   const locale = raw.locale;
   if (typeof locale !== "string" || !LOCALES.includes(locale as Locale)) {
-    throw new ProformaError("Choose a document language.");
+    throw new ProformaError("Διάλεξε γλώσσα.");
   }
 
   if (!Array.isArray(raw.lines) || raw.lines.length === 0) {
-    throw new ProformaError("Add at least one product before generating a proforma.");
+    throw new ProformaError("Πρόσθεσε τουλάχιστον ένα προϊόν.");
   }
 
   const lines: ProformaDraftLine[] = raw.lines.map((lineRaw, i) => {
     const line = (lineRaw ?? {}) as Record<string, unknown>;
     const qty = Number(line.qty);
     if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
-      throw new ProformaError(`Line ${i + 1}: quantity must be a whole number between 1 and ${MAX_QTY}.`);
+      throw new ProformaError(`Γραμμή ${i + 1}: η ποσότητα πρέπει να είναι από 1 έως ${MAX_QTY}.`);
     }
     const styleId = str(line.styleId);
     const colorwayId = str(line.colorwayId);
     const boxTypeId = str(line.boxTypeId);
-    if (!styleId || !colorwayId || !boxTypeId) throw new ProformaError(`Line ${i + 1}: incomplete.`);
+    if (!styleId || !colorwayId || !boxTypeId) throw new ProformaError(`Γραμμή ${i + 1}: λείπουν στοιχεία.`);
     return { styleId, colorwayId, boxTypeId: boxTypeId as BoxTypeId, qty };
   });
 
   const delivery = raw.delivery === "email" ? "email" : "download";
   const email = str(recipientRaw.email);
   if (delivery === "email") {
-    if (!email) throw new ProformaError("Add the recipient's email address, or download the PDF instead.");
-    if (!EMAIL_RE.test(email)) throw new ProformaError(`“${email}” does not look like an email address.`);
+    if (!email) throw new ProformaError("Γράψε email ή κατέβασε το PDF.");
+    if (!EMAIL_RE.test(email)) throw new ProformaError(`Το «${email}» δεν μοιάζει με email.`);
   }
 
   return {
@@ -161,16 +161,16 @@ export function resolveProforma(
 ): ResolvedProforma {
   const lines: OrderLine[] = draft.lines.map((line, i) => {
     const style = styleById.get(line.styleId);
-    if (!style) throw new ProformaError(`Line ${i + 1}: that product no longer exists.`);
+    if (!style) throw new ProformaError(`Γραμμή ${i + 1}: το προϊόν δεν υπάρχει πια.`);
 
     const colorway = style.colorways.find((c) => c.id === line.colorwayId);
-    if (!colorway) throw new ProformaError(`Line ${i + 1}: ${style.name} has no colourway matching that selection.`);
+    if (!colorway) throw new ProformaError(`Γραμμή ${i + 1}: το ${style.name} δεν υπάρχει σε αυτό το χρώμα.`);
 
     // Not cosmetic: every style in this catalogue is sold in exactly one box format, and
     // quoting a format the shop does not pack is a promise it cannot keep.
     const allowed = getAvailableBoxTypes(style).map((b) => b.id);
     if (!allowed.includes(line.boxTypeId)) {
-      throw new ProformaError(`Line ${i + 1}: ${style.name} is not sold in that box size.`);
+      throw new ProformaError(`Γραμμή ${i + 1}: το ${style.name} δεν πωλείται σε αυτό το κιβώτιο.`);
     }
 
     // The same function checkout prices with. No per-account multiplier is applied — this

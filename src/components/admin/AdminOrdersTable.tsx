@@ -143,10 +143,10 @@ export function AdminOrdersTable({ orders }: { orders: AdminOrder[] }) {
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-ink-soft">{order.businessName}</td>
-                <td className="px-3 py-2.5 text-ink-soft">{formatDate(order.placedAt)}</td>
+                <td className="px-3 py-2.5 text-ink-soft">{formatDate(order.placedAt, "el")}</td>
                 <td className="px-3 py-2.5 text-ink-soft">{TERMS_EL[order.terms]}</td>
                 <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-ink">
-                  {formatEUR(totalsById.get(order.id) ?? 0)}
+                  {formatEUR(totalsById.get(order.id) ?? 0, "el")}
                 </td>
                 <td className="px-4 py-2.5">
                   <OrderStatusForm orderId={order.id} status={order.status} />

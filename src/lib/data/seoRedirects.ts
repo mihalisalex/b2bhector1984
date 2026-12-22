@@ -113,10 +113,10 @@ export function validateRedirect(
   const from = normalizePath(candidate.fromPath);
   const to = normalizePath(candidate.toPath);
 
-  if (!from) return { ok: false, error: "Source path is required." };
-  if (!to) return { ok: false, error: "Destination path is required." };
-  if (!from.startsWith("/")) return { ok: false, error: "Source must be a path on this site, starting with /." };
-  if (from === to) return { ok: false, error: "Source and destination are the same — that's an infinite loop." };
+  if (!from) return { ok: false, error: "Γράψε από ποια διεύθυνση." };
+  if (!to) return { ok: false, error: "Γράψε προς ποια διεύθυνση." };
+  if (!from.startsWith("/")) return { ok: false, error: "Η αρχική διεύθυνση πρέπει να είναι του site και να ξεκινά με /." };
+  if (from === to) return { ok: false, error: "Οι δύο διευθύνσεις είναι ίδιες." };
 
   // Off-site destinations can't chain or loop through our own table.
   if (/^https?:\/\//i.test(to)) return { ok: true };
@@ -131,17 +131,17 @@ export function validateRedirect(
   let hops = 0;
   while (byFrom.has(cursor)) {
     if (seen.has(cursor)) {
-      return { ok: false, error: `This creates a redirect loop: ${[...seen, cursor].join(" → ")}` };
+      return { ok: false, error: `Οι ανακατευθύνσεις θα γύριζαν σε κύκλο: ${[...seen, cursor].join(" → ")}` };
     }
     seen.add(cursor);
     cursor = byFrom.get(cursor)!;
-    if (++hops > 25) return { ok: false, error: "This creates a redirect loop." };
+    if (++hops > 25) return { ok: false, error: "Οι ανακατευθύνσεις θα γύριζαν σε κύκλο." };
   }
 
   if (cursor !== to) {
     return {
       ok: true,
-      warning: `${to} is itself redirected. Point this rule straight at ${cursor} to avoid a redirect chain.`,
+      warning: `Το ${to} ανακατευθύνεται κι αυτό. Καλύτερα να δείχνει κατευθείαν στο ${cursor}.`,
     };
   }
   return { ok: true };
@@ -232,7 +232,7 @@ export async function recordSlugChange(styleId: string, oldSlug: string, newSlug
     statusCode: 301,
     enabled: true,
     source: "slug_change",
-    notes: `Automatic — product slug changed from "${oldSlug}" to "${newSlug}".`,
+    notes: `Αυτόματη: η διεύθυνση του προϊόντος άλλαξε από «${oldSlug}» σε «${newSlug}».`,
   });
 }
 

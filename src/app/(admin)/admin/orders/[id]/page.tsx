@@ -63,7 +63,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             <StatusBadge status={order.status} label={ORDER_STATUS_EL[order.status]} />
           </div>
           <p className="mt-1 text-sm text-ink-soft">
-            {order.businessName} · {formatDate(order.placedAt)}
+            {order.businessName} · {formatDate(order.placedAt, "el")}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -191,14 +191,14 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 <td colSpan={2} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
                   Μερικό σύνολο
                 </td>
-                <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(total)}</td>
+                <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(total, "el")}</td>
               </tr>
               {vatTotal > 0 && (
                 <tr className="bg-stone-50">
                   <td colSpan={2} className="px-3 py-2 text-right text-xs uppercase tracking-wide text-ink-soft">
                     ΦΠΑ
                   </td>
-                  <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(vatTotal)}</td>
+                  <td className="px-4 py-2 text-right text-sm tabular-nums text-ink-soft">{formatEUR(vatTotal, "el")}</td>
                 </tr>
               )}
               <tr className="bg-stone-50">
@@ -206,7 +206,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                   Σύνολο παραγγελίας
                 </td>
                 <td className="px-4 py-3 text-right text-base font-semibold tabular-nums text-ink">
-                  {formatEUR(grandTotal)}
+                  {formatEUR(grandTotal, "el")}
                 </td>
               </tr>
             </tfoot>

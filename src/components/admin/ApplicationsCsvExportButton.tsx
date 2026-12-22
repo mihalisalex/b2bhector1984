@@ -1,13 +1,14 @@
 "use client";
 
 import { formatDate } from "@/lib/format";
+import { APPLICATION_STATUS_EL } from "@/lib/orderLabels";
 import { toCsv } from "@/lib/csv";
 import type { Application } from "@/lib/types";
 
 export function ApplicationsCsvExportButton({ applications }: { applications: Application[] }) {
   function exportCsv() {
-    const header = ["Business", "Contact", "Email", "Status", "Submitted"];
-    const rows = applications.map((a) => [a.businessName, a.contactName, a.email, a.status, formatDate(a.submittedAt)]);
+    const header = ["Κατάστημα", "Όνομα", "Email", "Κατάσταση", "Ημερομηνία"];
+    const rows = applications.map((a) => [a.businessName, a.contactName, a.email, APPLICATION_STATUS_EL[a.status], formatDate(a.submittedAt, "el")]);
     const csv = toCsv([header, ...rows]);
     const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);

@@ -15,16 +15,16 @@ import type { SeoRedirect } from "@/lib/data/seoRedirects";
 const initialState: FormState = {};
 
 const STATUS_OPTIONS = [
-  { value: "301", label: "301 — Permanent" },
-  { value: "302", label: "302 — Temporary" },
-  { value: "307", label: "307 — Temporary, keeps method" },
-  { value: "308", label: "308 — Permanent, keeps method" },
+  { value: "301", label: "301 — Μόνιμη" },
+  { value: "302", label: "302 — Προσωρινή" },
+  { value: "307", label: "307 — Προσωρινή, για φόρμες" },
+  { value: "308", label: "308 — Μόνιμη, για φόρμες" },
 ];
 
 const SOURCE_LABEL: Record<SeoRedirect["source"], string> = {
-  manual: "Manual",
+  manual: "Χειροκίνητη",
   slug_change: "Αυτόματη",
-  import: "Imported",
+  import: "Από αρχείο",
 };
 
 export function RedirectManager({ redirects, canEdit }: { redirects: SeoRedirect[]; canEdit: boolean }) {
@@ -98,8 +98,8 @@ export function RedirectManager({ redirects, canEdit }: { redirects: SeoRedirect
       {filtered.length === 0 ? (
         <p className="border border-stone-300 bg-white px-4 py-6 text-center text-sm text-ink-soft">
           {redirects.length === 0
-            ? "No redirects yet. Renaming a product URL creates one automatically."
-            : "No redirects match that filter."}
+            ? "Δεν υπάρχουν ανακατευθύνσεις. Όταν αλλάζεις τη διεύθυνση ενός προϊόντος, φτιάχνεται μία αυτόματα."
+            : "Καμία ανακατεύθυνση δεν ταιριάζει στο φίλτρο."}
         </p>
       ) : (
         <div className="scroll-thin overflow-x-auto border border-stone-300 bg-white">
@@ -128,7 +128,7 @@ export function RedirectManager({ redirects, canEdit }: { redirects: SeoRedirect
                           type="checkbox"
                           checked={selected.has(redirect.id)}
                           onChange={() => toggle(redirect.id)}
-                          aria-label={`Select redirect from ${redirect.fromPath}`}
+                          aria-label={`Επιλογή ανακατεύθυνσης από ${redirect.fromPath}`}
                           className="h-4 w-4 accent-ink"
                         />
                       </td>
@@ -308,7 +308,7 @@ function DeleteButton({ id, fromPath }: { id: string; fromPath: string }) {
       // A deleted redirect silently 404s every old link that depended on it, so
       // this confirms rather than firing on a stray click.
       onSubmit={(event) => {
-        if (!window.confirm(`Delete the redirect from ${fromPath}? Old links to it will start 404-ing.`)) {
+        if (!window.confirm(`Διαγραφή της ανακατεύθυνσης από ${fromPath}; Τα παλιά links θα βγάζουν «δεν βρέθηκε».`)) {
           event.preventDefault();
         }
       }}
@@ -333,7 +333,7 @@ function BulkDeleteBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
       action={formAction}
       className="flex items-center gap-3 border border-stone-300 bg-stone-50 px-4 py-2.5"
       onSubmit={(event) => {
-        if (!window.confirm(`Delete ${ids.length} redirect(s)? Old links to them will start 404-ing.`)) {
+        if (!window.confirm(`Διαγραφή ${ids.length} ανακατευθύνσεων; Τα παλιά links θα βγάζουν «δεν βρέθηκε».`)) {
           event.preventDefault();
         }
       }}
@@ -341,7 +341,7 @@ function BulkDeleteBar({ ids, onDone }: { ids: string[]; onDone: () => void }) {
       {ids.map((id) => (
         <input key={id} type="hidden" name="ids" value={id} />
       ))}
-      <span className="text-sm text-ink">{ids.length} selected</span>
+      <span className="text-sm text-ink">{ids.length} επιλεγμένες</span>
       <button
         type="submit"
         disabled={isPending}
@@ -364,11 +364,11 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   return (
     <form action={formAction} className="border border-stone-300 bg-white p-4">
       <label htmlFor="csv" className="block text-xs font-semibold uppercase tracking-wide text-ink-soft">
-        Paste CSV — <span className="font-mono-tab normal-case">from,to,status</span>
+        Επικόλληση CSV: <span className="font-mono-tab normal-case">from,to,status</span>
       </label>
       <p className="mt-1 text-xs text-ink-soft">
-        A header row is detected and skipped. Status defaults to 301. Rows that would create a loop
-        are reported and skipped — one bad line never aborts the import.
+        Η γραμμή με τους τίτλους αγνοείται. Χωρίς κωδικό μπαίνει 301. Όσες γραμμές έχουν λάθος
+        παραλείπονται και σου λέει ποιες, και οι υπόλοιπες περνούν κανονικά.
       </p>
       <textarea
         id="csv"

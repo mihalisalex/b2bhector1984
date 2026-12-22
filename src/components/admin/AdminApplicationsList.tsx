@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { declineApplication, bulkApproveApplications } from "@/lib/adminActions";
+import { APPLICATION_STATUS_EL } from "@/lib/orderLabels";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { ListPager } from "@/components/admin/ListPager";
@@ -11,13 +12,6 @@ import type { Application } from "@/lib/types";
 import type { AdminSalesRep } from "@/lib/data/salesReps";
 
 const PAGE_SIZE = 20;
-
-const STATUS_NAME: Record<string, string> = {
-  pending: "Σε αναμονή",
-  approved: "Εγκρίθηκε",
-  active: "Ενεργή",
-  declined: "Απορρίφθηκε",
-};
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "border-court/40 bg-court-100 text-ink",
@@ -130,11 +124,11 @@ export function AdminApplicationsList({ applications, reps }: { applications: Ap
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold text-ink">{app.businessName}</p>
                   <span className={cn("border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide", STATUS_STYLE[app.status])}>
-                    {STATUS_NAME[app.status] ?? app.status}
+                    {APPLICATION_STATUS_EL[app.status]}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-ink-soft">
-                  {app.contactName} · {app.email} · {app.storeLocation} · {app.country} · {formatDate(app.submittedAt)}
+                  {app.contactName} · {app.email} · {app.storeLocation} · {app.country} · {formatDate(app.submittedAt, "el")}
                 </p>
                 <p className="mt-1 text-xs text-ink-soft">
                   {[app.businessType, app.expectedVolume, `ΑΦΜ ${app.resaleCertId}`].filter(Boolean).join(" · ")}

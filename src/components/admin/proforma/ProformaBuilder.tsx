@@ -198,7 +198,8 @@ export function ProformaBuilder({
         return;
       }
       if (!res.ok) {
-        setError("Το προτιμολόγιο δεν δημιουργήθηκε. Δοκίμασε ξανά.");
+        // 400 names what to fix (see parseProformaDraft).
+        setError(res.status === 400 ? await res.text() : "Το προτιμολόγιο δεν δημιουργήθηκε. Δοκίμασε ξανά.");
         return;
       }
       if (delivery === "email") {

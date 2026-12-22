@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { getCurrentAccount } from "@/lib/session";
-import { hasPermission } from "@/lib/data/permissions";
+import { ADMIN_ROLE_LABEL, hasPermission, PRODUCT_PERMISSION_LABEL } from "@/lib/data/permissions";
 import type { ProductPermissionKey } from "@/lib/types";
 
 /**
@@ -20,6 +20,6 @@ export async function requireAdmin() {
 export async function requirePermission(key: ProductPermissionKey) {
   const admin = await requireAdmin();
   const allowed = await hasPermission(admin.adminRole, key);
-  if (!allowed) throw new Error(`Your role (${admin.adminRole ?? "admin"}) doesn't have the "${key}" permission.`);
+  if (!allowed) throw new Error(`Ο ρόλος «${ADMIN_ROLE_LABEL[admin.adminRole ?? "admin"]}» δεν έχει το δικαίωμα «${PRODUCT_PERMISSION_LABEL[key]}».`);
   return admin;
 }

@@ -33,7 +33,7 @@ export function CreditTermsSelect({
       <select
         name="creditTerms"
         defaultValue={creditTerms}
-        aria-label={`Credit terms for ${businessName}`}
+        aria-label={`Όροι πληρωμής για ${businessName}`}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
         className="border border-stone-300 bg-white px-2 py-1 text-sm outline-none focus-visible:border-signal"
       >

@@ -43,8 +43,8 @@ export default async function SeoBulkPage() {
   return (
     <div className="space-y-6">
       <p className="max-w-3xl text-sm text-ink-soft">
-        Catalogue-wide SEO operations. Italicised values marked <em>(auto)</em> are generated
-        fallbacks — they ship, but nobody has reviewed them.
+        Αλλαγές SEO σε πολλά προϊόντα μαζί. Οι πλάγιες τιμές με <em>(αυτόματο)</em> γράφτηκαν από το
+        σύστημα: ισχύουν, αλλά δεν τις έχει ελέγξει κανείς.
       </p>
       <BulkSeoTools products={products} canEdit={canEdit} />
     </div>

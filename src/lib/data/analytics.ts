@@ -39,7 +39,7 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     return {
       key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-      label: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }),
+      label: d.toLocaleDateString("el-GR", { month: "short", year: "2-digit" }),
     };
   });
   const revenueByMonth = new Map(months.map((m) => [m.key, 0]));

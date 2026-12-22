@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (typeof body.accountId === "string" && body.accountId) accountId = (await getAccountById(body.accountId))?.id;
   } catch (err) {
     if (err instanceof ProformaError) return new Response(err.message, { status: 400 });
-    return new Response("Malformed request body.", { status: 400 });
+    return new Response("Δεν διαβάστηκε το προτιμολόγιο.", { status: 400 });
   }
 
   const uniqueStyleIds = Array.from(new Set(draft.lines.map((l) => l.styleId)));
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     // Same failure mode the order invoice guards: one product photo that 404s or is in a
     // format react-pdf can't decode fails the whole render.
     console.error("[proforma] Failed to render custom proforma:", err);
-    return new Response("Could not generate this proforma right now — please try again shortly.", { status: 500 });
+    return new Response("Το PDF δεν δημιουργήθηκε. Δοκίμασε ξανά σε λίγο.", { status: 500 });
   }
 
   if (draft.delivery === "email") {

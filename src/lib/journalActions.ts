@@ -135,7 +135,7 @@ export async function createJournalImageUploadUrlAction(postId: string, fileName
   try {
     return await createJournalImageUploadTarget(postId, fileName);
   } catch (err) {
-    return { error: err instanceof Error ? err.message : "Could not start upload." };
+    return { error: err instanceof Error ? err.message : "Η φωτογραφία δεν ανέβηκε. Δοκίμασε ξανά." };
   }
 }
 

@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/format";
 import { listJournalPostsForAdmin } from "@/lib/data/journalPosts";
 import type { JournalStatus } from "@/lib/types";
+
+const STATUS_NAME = { draft: "Πρόχειρο", scheduled: "Προγραμματισμένο", published: "Δημοσιευμένο", archived: "Αρχείο" };
 
 export const metadata = { title: "Άρθρα", robots: { index: false, follow: false } };
 
@@ -56,7 +59,7 @@ export default async function AdminJournalPage() {
                   <td className="px-4 py-3 text-ink-soft">{post.category}</td>
                   <td className="px-4 py-3">
                     <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STATUS_CLASSES[post.status]}`}>
-                      {post.status}
+                      {STATUS_NAME[post.status]}
                     </span>
                     {post.featured && (
                       <span className="ml-1.5 inline-block bg-ink px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
@@ -64,7 +67,7 @@ export default async function AdminJournalPage() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-ink-soft">{new Date(post.updatedAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-ink-soft">{formatDate(post.updatedAt, "el")}</td>
                 </tr>
               ))}
             </tbody>

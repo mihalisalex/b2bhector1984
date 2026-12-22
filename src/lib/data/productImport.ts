@@ -46,14 +46,14 @@ export interface ImportRowResult {
 
 function validateRow(row: ImportRow): string[] {
   const errors: string[] = [];
-  if (!row.styleNumber?.trim()) errors.push("Style number is required.");
-  if (!row.name?.trim()) errors.push("Name is required.");
-  if (row.category && !CATEGORIES.includes(row.category as Category)) errors.push(`Unknown category "${row.category}".`);
-  if (row.season && !SEASONS.includes(row.season as StyleSeason)) errors.push(`Unknown season "${row.season}".`);
-  if (row.gender && !GENDERS.includes(row.gender as Gender)) errors.push(`Unknown gender "${row.gender}".`);
-  if (row.basePrice && !Number.isFinite(Number(row.basePrice))) errors.push(`Wholesale price "${row.basePrice}" isn't a number.`);
-  if (row.msrp && !Number.isFinite(Number(row.msrp))) errors.push(`MSRP "${row.msrp}" isn't a number.`);
-  if (row.costPrice && !Number.isFinite(Number(row.costPrice))) errors.push(`Cost price "${row.costPrice}" isn't a number.`);
+  if (!row.styleNumber?.trim()) errors.push("Λείπει ο κωδικός.");
+  if (!row.name?.trim()) errors.push("Λείπει το όνομα.");
+  if (row.category && !CATEGORIES.includes(row.category as Category)) errors.push(`Άγνωστη κατηγορία «${row.category}».`);
+  if (row.season && !SEASONS.includes(row.season as StyleSeason)) errors.push(`Άγνωστη σεζόν «${row.season}».`);
+  if (row.gender && !GENDERS.includes(row.gender as Gender)) errors.push(`Άγνωστο φύλο «${row.gender}».`);
+  if (row.basePrice && !Number.isFinite(Number(row.basePrice))) errors.push(`Η χονδρική «${row.basePrice}» δεν είναι αριθμός.`);
+  if (row.msrp && !Number.isFinite(Number(row.msrp))) errors.push(`Η λιανική «${row.msrp}» δεν είναι αριθμός.`);
+  if (row.costPrice && !Number.isFinite(Number(row.costPrice))) errors.push(`Το κόστος «${row.costPrice}» δεν είναι αριθμός.`);
   return errors;
 }
 
@@ -179,7 +179,7 @@ export async function importProductRows(rows: ImportRow[]): Promise<ImportRowRes
         results.push({ row: i + 1, styleNumber: row.styleNumber, action: "created", errors: [] });
       }
     } catch (err) {
-      results.push({ row: i + 1, styleNumber: row.styleNumber, action: "error", errors: [err instanceof Error ? err.message : "Unknown error."] });
+      results.push({ row: i + 1, styleNumber: row.styleNumber, action: "error", errors: [err instanceof Error ? err.message : "Άγνωστο λάθος."] });
     }
   }
 

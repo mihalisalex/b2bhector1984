@@ -7,7 +7,7 @@ export default function SeoLayout({ children }: { children: React.ReactNode }) {
     <div>
       <header>
         <h1 className="font-display text-2xl font-bold uppercase tracking-tight text-ink">
-          Search &amp; Discoverability
+          SEO και αναζήτηση
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-ink-soft">
           Όλα όσα καθορίζουν πώς φαίνεται το site στις αναζητήσεις και στα social: τίτλοι, περιγραφές, δομημένα δεδομένα, ανακατευθύνσεις και ευρετηρίαση. Ισχύουν αμέσως.

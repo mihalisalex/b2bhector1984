@@ -59,7 +59,7 @@ export default async function AdminAuditLogPage({ searchParams }: { searchParams
                 {entries.map((entry) => (
                   <tr key={entry.id} className="border-b border-stone-200 last:border-b-0">
                     <td className="font-mono-tab whitespace-nowrap px-3 py-2 text-xs text-ink-soft">
-                      {formatDate(entry.createdAt)}
+                      {formatDate(entry.createdAt, "el")}
                     </td>
                     <td className="px-3 py-2 text-ink-soft">
                       {entry.actorAccountId ? (actorNameById.get(entry.actorAccountId) ?? entry.actorAccountId) : "—"}

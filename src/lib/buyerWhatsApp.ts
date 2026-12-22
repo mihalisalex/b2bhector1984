@@ -1,5 +1,6 @@
 import "server-only";
 import { waLinkTo } from "@/lib/whatsapp";
+import { greekVocative, greetingFirstName } from "@/i18n/greek";
 import { resolveLocale } from "@/lib/localeHeuristic";
 import type { Account } from "@/lib/types";
 
@@ -27,6 +28,7 @@ export function buyerWhatsAppLink(
   ref = "",
 ): string | null {
   const lang = resolveLocale(account.locale, account.storeLocation) === "el" ? "el" : "en";
-  const name = account.contactName.trim().split(/\s+/)[0] ?? "";
+  const first = greetingFirstName(account.contactName);
+  const name = lang === "el" ? greekVocative(first) : first;
   return waLinkTo(account.phone, TEXT[lang][kind].replace("{name}", name).replace(" ,", ",").replace("{ref}", ref));
 }

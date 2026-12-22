@@ -72,7 +72,7 @@ export default async function InviteShopPage() {
                     </p>
                     <p className="mt-1 break-all font-mono-tab text-[11px] text-ink-soft">{a.link}</p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink-soft">{formatDate(a.submittedAt)}</td>
+                  <td className="px-4 py-3 text-xs text-ink-soft">{formatDate(a.submittedAt, "el")}</td>
                   <td className="px-4 py-3">
                     {a.whatsapp ? (
                       <a href={a.whatsapp} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-positive underline">

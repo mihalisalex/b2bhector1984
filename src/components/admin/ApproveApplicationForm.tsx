@@ -41,7 +41,7 @@ export function ApproveApplicationForm({
       {reps.length > 0 && <select
         name="repId"
         defaultValue=""
-        aria-label={`Sales rep for ${businessName}`}
+        aria-label={`Εκπρόσωπος για ${businessName}`}
         className="border border-stone-300 bg-white px-2 py-1.5 text-xs outline-none focus-visible:border-signal"
       >
         <option value="">Χωρίς εκπρόσωπο</option>
@@ -60,7 +60,7 @@ export function ApproveApplicationForm({
           min="0.01"
           max="5"
           defaultValue="1"
-          aria-label={`Price multiplier for ${businessName}`}
+          aria-label={`Συντελεστής τιμής για ${businessName}`}
           className="font-mono-tab w-16 border border-stone-300 bg-white px-2 py-1.5 text-xs outline-none focus-visible:border-signal"
         />
       </label>

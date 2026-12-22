@@ -32,7 +32,7 @@ export function PhoneInput({ accountId, phone, businessName }: { accountId: stri
         type="tel"
         defaultValue={phone}
         placeholder="+30 691 234 5678"
-        aria-label={`WhatsApp phone for ${businessName}`}
+        aria-label={`Κινητό WhatsApp για ${businessName}`}
         onBlur={(e) => {
           if (e.currentTarget.value !== e.currentTarget.defaultValue) e.currentTarget.form?.requestSubmit();
         }}

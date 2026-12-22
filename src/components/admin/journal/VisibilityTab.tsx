@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/format";
 import { keepFields } from "@/lib/keepFields";
 import { useActionState, useEffect } from "react";
 import { updateVisibilityAction } from "@/lib/journalActions";
@@ -66,7 +67,7 @@ export function VisibilityTab({ post }: { post: JournalPost }) {
       </label>
 
       {post.publishedAt && (
-        <p className="text-xs text-ink-soft">Πρώτη δημοσίευση {new Date(post.publishedAt).toLocaleDateString("el-GR")}.</p>
+        <p className="text-xs text-ink-soft">Πρώτη δημοσίευση {formatDate(post.publishedAt, "el")}.</p>
       )}
 
       <button type="submit" disabled={isPending} className="border border-ink bg-ink px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-ink/85 disabled:opacity-50">

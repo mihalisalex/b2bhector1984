@@ -82,7 +82,7 @@ export async function deleteSalesRep(id: string): Promise<{ error?: string }> {
     .eq("rep_id", id);
   if (countError) throw new Error(`accounts: ${countError.message}`);
   if (count && count > 0) {
-    return { error: `${count} account${count === 1 ? "" : "s"} still assigned to this rep — reassign them first.` };
+    return { error: `Έχει ακόμα ${count === 1 ? "1 πελάτη" : `${count} πελάτες`}. Βάλε τους πρώτα σε άλλον εκπρόσωπο.` };
   }
 
   const { error } = await supabaseAdmin.from("sales_reps").delete().eq("id", id);

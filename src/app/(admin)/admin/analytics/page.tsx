@@ -30,7 +30,7 @@ export default async function AdminAnalyticsPage() {
                   />
                 </div>
                 <span className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums text-ink">
-                  {formatEUR(m.total)}
+                  {formatEUR(m.total, "el")}
                 </span>
               </div>
             ))}
@@ -63,7 +63,7 @@ export default async function AdminAnalyticsPage() {
                 </div>
                 <span className="w-20 shrink-0 text-right font-mono-tab text-xs text-ink-soft">{s.pairs} ζευγ.</span>
                 <span className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums text-ink">
-                  {formatEUR(s.revenue)}
+                  {formatEUR(s.revenue, "el")}
                 </span>
               </div>
             ))}

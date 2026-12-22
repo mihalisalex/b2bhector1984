@@ -127,7 +127,7 @@ function SeasonTeaserImage({ season, imageUrl, label }: { season: Season; imageU
       <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{label} — φωτογραφία</span>
       <div className="relative mt-3 aspect-[16/9] w-full overflow-hidden border border-stone-300 bg-stone-100">
         {imageUrl ? (
-          <Image src={imageUrl} alt={`${label} homepage spotlight`} fill sizes="(min-width: 1024px) 576px, 100vw" className="object-cover" />
+          <Image src={imageUrl} alt={`Φωτογραφία σεζόν: ${label}`} fill sizes="(min-width: 1024px) 576px, 100vw" className="object-cover" />
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-ink-soft">
             Δεν έχει επιλεγεί φωτογραφία

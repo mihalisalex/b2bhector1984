@@ -151,59 +151,59 @@ function auditProduct(
   // A generated fallback is a real fallback, not a pass: it ships, but nobody
   // has reviewed it, so it's a notice rather than a critical.
   if (!hasManualTitle) {
-    add("missing_title", "notice", "No SEO title set", "Falling back to an auto-generated title. Review and confirm it.");
+    add("missing_title", "notice", "Χωρίς δικό σου τίτλο SEO", "Χρησιμοποιείται αυτόματος τίτλος. Δες τον και επιβεβαίωσέ τον.");
   }
   if (!hasManualDescription) {
     add(
       "missing_description",
       "notice",
-      "No meta description set",
-      "Falling back to auto-generated copy from the tagline. Review and confirm it.",
+      "Χωρίς δική σου περιγραφή SEO",
+      "Χρησιμοποιείται αυτόματο κείμενο. Δες το και επιβεβαίωσέ το.",
     );
   }
 
   if (title.length > TITLE_MAX) {
-    add("title_length", "warning", "Title too long", `${title.length} characters — Google truncates around ${TITLE_MAX}.`);
+    add("title_length", "warning", "Μεγάλος τίτλος", `${title.length} χαρακτήρες. Η Google κόβει γύρω στους ${TITLE_MAX}.`);
   } else if (title.length < TITLE_MIN) {
-    add("title_length", "notice", "Title is short", `${title.length} characters — there's room for more detail.`);
+    add("title_length", "notice", "Μικρός τίτλος", `${title.length} χαρακτήρες. Χωράει κι άλλα.`);
   }
 
   if (description.length > DESCRIPTION_MAX) {
     add(
       "description_length",
       "warning",
-      "Meta description too long",
-      `${description.length} characters — Google truncates around ${DESCRIPTION_MAX}.`,
+      "Μεγάλη περιγραφή",
+      `${description.length} χαρακτήρες. Η Google κόβει γύρω στους ${DESCRIPTION_MAX}.`,
     );
   } else if (description.length < DESCRIPTION_MIN) {
     add(
       "description_length",
       "notice",
-      "Meta description is short",
-      `${description.length} characters — aim for ${DESCRIPTION_MIN}-${DESCRIPTION_MAX}.`,
+      "Μικρή περιγραφή",
+      `${description.length} χαρακτήρες. Ιδανικά ${DESCRIPTION_MIN} έως ${DESCRIPTION_MAX}.`,
     );
   }
 
   if (context.duplicateTitles.has(title.trim().toLowerCase())) {
-    add("duplicate_title", "critical", "Duplicate title", "Another product uses this exact SEO title.");
+    add("duplicate_title", "critical", "Ίδιος τίτλος", "Τον ίδιο τίτλο SEO έχει κι άλλο προϊόν.");
   }
   if (context.duplicateDescriptions.has(description.trim().toLowerCase())) {
-    add("duplicate_description", "critical", "Duplicate meta description", "Another product uses this exact description.");
+    add("duplicate_description", "critical", "Ίδια περιγραφή", "Την ίδια περιγραφή έχει κι άλλο προϊόν.");
   }
 
   const focus = style.focusKeyword?.trim();
   if (!focus) {
-    add("missing_focus_keyword", "notice", "No focus keyword", "Set the term this product should rank for.");
+    add("missing_focus_keyword", "notice", "Χωρίς βασική λέξη-κλειδί", "Γράψε με ποια λέξη θέλεις να βρίσκουν το προϊόν.");
   } else {
     if (!containsKeyword(title, focus)) {
-      add("keyword_not_in_title", "warning", "Focus keyword missing from title", `"${focus}" doesn't appear in the SEO title.`);
+      add("keyword_not_in_title", "warning", "Η λέξη-κλειδί λείπει από τον τίτλο", `Το «${focus}» δεν υπάρχει στον τίτλο SEO.`);
     }
     if (!containsKeyword(description, focus)) {
       add(
         "keyword_not_in_description",
         "notice",
-        "Focus keyword missing from description",
-        `"${focus}" doesn't appear in the meta description.`,
+        "Η λέξη-κλειδί λείπει από την περιγραφή",
+        `Το «${focus}» δεν υπάρχει στην περιγραφή SEO.`,
       );
     }
   }
@@ -213,8 +213,8 @@ function auditProduct(
     add(
       "no_product_images",
       "warning",
-      "No product photos uploaded",
-      "Falls back to the category placeholder. Share cards and the image sitemap have nothing specific to show.",
+      "Χωρίς φωτογραφίες",
+      "Δείχνει τη γενική φωτογραφία της κατηγορίας.",
     );
   } else {
     const missingAlt = images.filter((image) => !image.altText.trim()).length;
@@ -222,19 +222,19 @@ function auditProduct(
       add(
         "missing_alt_text",
         "warning",
-        "Images missing alt text",
-        `${missingAlt} of ${images.length} photos have no alt text.`,
+        "Φωτογραφίες χωρίς περιγραφή",
+        `${missingAlt} από ${images.length} φωτογραφίες δεν έχουν περιγραφή.`,
       );
     }
   }
 
   if (!style.ogImageUrl?.trim() && !style.primaryImageUrl) {
-    add("missing_og_image", "notice", "No social share image", "Links shared by reps will unfurl without a photo.");
+    add("missing_og_image", "notice", "Χωρίς φωτογραφία κοινοποίησης", "Όταν στέλνεις το link, δεν θα φαίνεται φωτογραφία.");
   }
 
   const canonical = style.canonicalUrl?.trim();
   if (canonical && /^https?:\/\//i.test(canonical) && !canonical.includes("hector")) {
-    add("canonical_offsite", "critical", "Canonical points off-site", `This page hands its ranking to ${canonical}.`);
+    add("canonical_offsite", "critical", "Το canonical δείχνει σε άλλο site", `Η σελίδα δίνει τη θέση της στην Google στο ${canonical}.`);
   }
 
   // The slug defect this project has shipped for a while: duplication stacks
@@ -243,19 +243,19 @@ function auditProduct(
     add(
       "slug_quality",
       "warning",
-      "Slug contains “-copy”",
-      `"${style.slug}" came from duplicating another product. Rename it — a redirect is created automatically.`,
+      "Η διεύθυνση έχει «-copy»",
+      `Το «${style.slug}» έμεινε από αντιγραφή άλλου προϊόντος. Άλλαξέ το: η παλιά διεύθυνση θα οδηγεί στη νέα.`,
     );
   } else if (style.slug.length > 75) {
-    add("slug_quality", "notice", "Slug is very long", `${style.slug.length} characters.`);
+    add("slug_quality", "notice", "Πολύ μεγάλη διεύθυνση", `${style.slug.length} χαρακτήρες.`);
   }
 
   if (settings.commerceIndexable && style.robots?.includes("noindex")) {
     add(
       "indexable_conflict",
       "notice",
-      "Product set to noindex",
-      "The catalogue is public but this product opts out of indexing.",
+      "Το προϊόν κρύβεται από τις αναζητήσεις",
+      "Ο κατάλογος είναι δημόσιος, αλλά αυτό το προϊόν έχει ρυθμιστεί να μην εμφανίζεται.",
     );
   }
 
@@ -275,36 +275,36 @@ function auditPage(
   const add = (code: IssueCode, severity: IssueSeverity, issueTitle: string, detail: string) =>
     issues.push({ code, severity, title: issueTitle, detail, fixHref: editHref, entityLabel: page.label });
 
-  if (!title) add("missing_title", "critical", "No title", "This page has no title at all.");
-  if (!description) add("missing_description", "critical", "No meta description", "This page has no description at all.");
+  if (!title) add("missing_title", "critical", "Χωρίς τίτλο", "Η σελίδα δεν έχει καθόλου τίτλο.");
+  if (!description) add("missing_description", "critical", "Χωρίς περιγραφή", "Η σελίδα δεν έχει καθόλου περιγραφή.");
 
   if (title.length > TITLE_MAX) {
-    add("title_length", "warning", "Title too long", `${title.length} characters — Google truncates around ${TITLE_MAX}.`);
+    add("title_length", "warning", "Μεγάλος τίτλος", `${title.length} χαρακτήρες. Η Google κόβει γύρω στους ${TITLE_MAX}.`);
   }
   if (description.length > DESCRIPTION_MAX) {
     add(
       "description_length",
       "warning",
-      "Meta description too long",
-      `${description.length} characters — Google truncates around ${DESCRIPTION_MAX}.`,
+      "Μεγάλη περιγραφή",
+      `${description.length} χαρακτήρες. Η Google κόβει γύρω στους ${DESCRIPTION_MAX}.`,
     );
   } else if (description.length < DESCRIPTION_MIN) {
-    add("description_length", "notice", "Meta description is short", `${description.length} characters.`);
+    add("description_length", "notice", "Μικρή περιγραφή", `${description.length} χαρακτήρες.`);
   }
 
   if (duplicates.titles.has(title.trim().toLowerCase())) {
-    add("duplicate_title", "critical", "Duplicate title", "Another public page uses this exact title.");
+    add("duplicate_title", "critical", "Ίδιος τίτλος", "Τον ίδιο τίτλο έχει κι άλλη σελίδα.");
   }
   if (duplicates.descriptions.has(description.trim().toLowerCase())) {
-    add("duplicate_description", "critical", "Duplicate meta description", "Another public page uses this description.");
+    add("duplicate_description", "critical", "Ίδια περιγραφή", "Την ίδια περιγραφή έχει κι άλλη σελίδα.");
   }
 
   if (override?.robots?.includes("noindex")) {
     add(
       "indexable_conflict",
       "warning",
-      "Public page set to noindex",
-      "This page is in robots.txt's allow list but opts out of indexing. It's excluded from the sitemap.",
+      "Η σελίδα κρύβεται από τις αναζητήσεις",
+      "Είναι δημόσια, αλλά έχει ρυθμιστεί να μην εμφανίζεται. Λείπει και από το sitemap.",
     );
   }
 
@@ -355,8 +355,8 @@ function auditRedirects(redirects: SeoRedirect[], knownPaths: Set<string>): SeoI
       issues.push({
         code: "redirect_loop",
         severity: "critical",
-        title: "Redirect loop",
-        detail: `${label} eventually redirects back to itself. Visitors get ERR_TOO_MANY_REDIRECTS.`,
+        title: "Ανακατεύθυνση σε κύκλο",
+        detail: `${label}: γυρίζει στον εαυτό της, και η σελίδα δεν ανοίγει ποτέ.`,
         fixHref,
         entityLabel: label,
       });
@@ -367,8 +367,8 @@ function auditRedirects(redirects: SeoRedirect[], knownPaths: Set<string>): SeoI
       issues.push({
         code: "redirect_chain",
         severity: "warning",
-        title: "Redirect chain",
-        detail: `${label}, which then redirects to ${cursor}. Point it straight at the final destination.`,
+        title: "Διπλή ανακατεύθυνση",
+        detail: `${label}, και από εκεί στο ${cursor}. Στείλε την κατευθείαν στον τελικό προορισμό.`,
         fixHref,
         entityLabel: label,
       });
@@ -381,8 +381,8 @@ function auditRedirects(redirects: SeoRedirect[], knownPaths: Set<string>): SeoI
       issues.push({
         code: "redirect_to_missing",
         severity: "critical",
-        title: "Redirect points at a missing page",
-        detail: `${label} — the destination doesn't exist, so visitors land on a 404.`,
+        title: "Η ανακατεύθυνση δείχνει σε σελίδα που δεν υπάρχει",
+        detail: `${label}: ο προορισμός δεν υπάρχει, και ο επισκέπτης βλέπει «δεν βρέθηκε».`,
         fixHref,
         entityLabel: label,
       });

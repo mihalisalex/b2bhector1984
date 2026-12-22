@@ -41,7 +41,7 @@ export default async function AdminOrdersPage({
 
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Παραγγελίες" value={String(allOrders.length)} />
-        <StatCard label="Τζίρος (χωρίς ΦΠΑ)" value={formatEUR(totalRevenue)} isPrice />
+        <StatCard label="Τζίρος (χωρίς ΦΠΑ)" value={formatEUR(totalRevenue, "el")} isPrice />
         <StatCard label="Περιμένουν ενέργεια" value={String(awaitingAction)} highlight={awaitingAction > 0} />
         <StatCard label="Πελάτες με παραγγελίες" value={String(activeBuyers)} />
       </div>

@@ -33,7 +33,7 @@ export function PriceMultiplierInput({
         step="0.01"
         min={0.01}
         defaultValue={priceMultiplier}
-        aria-label={`Price multiplier for ${businessName}`}
+        aria-label={`Συντελεστής τιμής για ${businessName}`}
         onBlur={(e) => {
           if (e.currentTarget.value !== e.currentTarget.defaultValue) e.currentTarget.form?.requestSubmit();
         }}

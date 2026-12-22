@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { checkRateLimit, resetRateLimit } from "@/lib/rateLimit";
+import { checkLoginLimit, checkRateLimit } from "@/lib/rateLimit";
 import { addOrder, DuplicateOrderIdError } from "@/lib/runtimeOrders";
 import { generateOrderId, ORDER_ID_MAX_ATTEMPTS } from "@/lib/orderId";
 import {
@@ -63,6 +63,7 @@ import { SITE_URL } from "@/lib/siteUrl";
 import { isEmail, SUPPORT_EMAIL } from "@/lib/contact";
 import { getRequestLocale, getLocaleForAccount } from "@/i18n/requestLocale";
 import { urlForLocale } from "@/i18n/domains";
+import { greekVocative, greetingFirstName } from "@/i18n/greek";
 import { getDictionary } from "@/i18n/getDictionary";
 import { t } from "@/i18n/format";
 import type { Application, BoxTypeId, CreditTerms, Order, OrderLine, SavedAssortmentLine } from "@/lib/types";
@@ -104,12 +105,11 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  // Every attempt counts, but a successful sign-in clears the window below — so the only
-  // way to reach the cap is to actually fail 10 times in 15 minutes, and a buyer who
-  // mistypes their password a few times is never locked out of their own account.
-  const limited = await checkRateLimit("login", { limit: 10, windowMs: 15 * 60_000 });
-  if (!limited.allowed) {
-    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
+  // Counted before the password is checked, and taken back below when it was right: a buyer
+  // has to actually fail 10 times in 15 minutes to be asked to wait.
+  const limit = await checkLoginLimit(email);
+  if (limit.waitSeconds > 0) {
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limit.waitSeconds / 60) }) };
   }
 
   const account = await getAccountByEmail(email);
@@ -129,7 +129,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 
   // Cleared before the redirect below, which throws — a genuine sign-in shouldn't leave
   // earlier mistyped attempts counting against this client.
-  await resetRateLimit("login");
+  await limit.succeeded();
 
   const token = await createSession(account.id, account.role);
   await setSessionCookie(token, account.role);
@@ -169,9 +169,9 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   // tool if left unbounded. The cap is per-IP and independent of the email submitted, so
   // this message reveals nothing about which addresses have accounts — the generic-success
   // contract above is preserved.
-  const limited = await checkRateLimit("password-reset", { limit: 5, windowMs: 15 * 60_000 });
-  if (!limited.allowed) {
-    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
+  const waitSeconds = await checkRateLimit("password-reset", 5, 15);
+  if (waitSeconds > 0) {
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(waitSeconds / 60) }) };
   }
 
   try {
@@ -240,9 +240,9 @@ export async function logout() {
 export async function submitApplication(_prev: FormState, formData: FormData): Promise<FormState> {
   // Writes a row and notifies the admin on every call — unbounded, it's a spam funnel into
   // the applications queue. A real wholesale buyer applies once.
-  const limited = await checkRateLimit("apply", { limit: 5, windowMs: 60 * 60_000 });
-  if (!limited.allowed) {
-    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(limited.retryAfterSeconds / 60) }) };
+  const waitSeconds = await checkRateLimit("apply", 5, 60);
+  if (waitSeconds > 0) {
+    return { error: t((await messages()).tooManyAttempts, { minutes: Math.ceil(waitSeconds / 60) }) };
   }
 
   const required = [
@@ -315,8 +315,8 @@ export async function submitApplication(_prev: FormState, formData: FormData): P
           whatsapp: waLinkTo(
             application.phone,
             country === "GR" || country === "CY"
-              ? `Γεια σας ${application.contactName.split(" ")[0] || ""}, είμαστε η Hector Footwear — λάβαμε την αίτησή σας για το ${application.businessName}.`
-              : `Hello ${application.contactName.split(" ")[0] || ""}, this is Hector Footwear — we've received your application for ${application.businessName}.`,
+              ? `Γεια σας ${greekVocative(greetingFirstName(application.contactName))}, είμαστε η Hector Footwear — λάβαμε την αίτησή σας για το ${application.businessName}.`.replace(" ,", ",")
+              : `Hello ${greetingFirstName(application.contactName)}, this is Hector Footwear — we've received your application for ${application.businessName}.`.replace(" ,", ","),
           ),
         }),
         adminSubject,
