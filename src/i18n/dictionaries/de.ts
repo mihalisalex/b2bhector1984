@@ -22,6 +22,18 @@ const de: Dictionary = {
     notFoundHeading: "Diese Seite haben wir nicht gefunden.",
     notFoundBody: "Sie existiert nicht oder wurde verschoben.",
   },
+  firstOrder: {
+    bar: "Erste Bestellung?",
+    cta: "Hier ist unsere Empfehlung",
+    eyebrow: "Unsere Empfehlung",
+    title: "Ihre erste Bestellung",
+    body: "Die Schuhe, mit denen wir neue Geschäfte meist beginnen lassen: je ein Karton. Legen Sie alle zusammen in den Warenkorb und ändern Sie danach, was Sie möchten.",
+    meta: "Womit Sie bei Hector Footwear beginnen: die Herren-Lederschuhe, die wir neuen Schuhgeschäften empfehlen, je ein Karton. Großhandel.",
+    count: "{boxes} Kartons · {pairs} Paar",
+    prepaid: "{total} bei Vorkasse",
+    visitor: "Preise sehen Sie, sobald Ihr Konto freigegeben ist.",
+    login: "Schon freigegeben? Anmelden",
+  },
   selection: {
     eyebrow: "Auswahl für {business}",
     titleFor: "Ihre Auswahl",

@@ -1,6 +1,7 @@
 import { getAccountForAudience } from "@/lib/session";
 import { getStorefrontStyles } from "@/lib/data/styles";
 import { getHomepageHero } from "@/lib/data/siteContent";
+import { hasOrdered } from "@/lib/runtimeOrders";
 import { CatalogProvider } from "@/lib/catalog-context";
 import { CartProvider } from "@/lib/cart-context";
 import { chargesGreekVat } from "@/lib/tax";
@@ -22,6 +23,8 @@ export default async function MarketingLayout({
   const lang = rawLang as Locale;
   const [account, hero, dict] = await Promise.all([getAccountForAudience(audience), getHomepageHero(), getDictionary(lang)]);
 
+  const ordered = account && hero.announcementEnabled ? await hasOrdered(account.id) : false;
+
   const content = (
     <>
       <HomeAnnouncementBar
@@ -30,6 +33,7 @@ export default async function MarketingLayout({
         textEl={hero.announcementTextEl}
         href={hero.announcementHref}
         color={hero.announcementColor}
+        hasOrdered={ordered}
       />
       <MarketingHeader account={account} locale={lang} dict={dict} />
       <main className="flex-1">{children}</main>

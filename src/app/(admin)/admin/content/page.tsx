@@ -7,10 +7,25 @@ import {
 } from "@/lib/adminActions";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
 import { originForLocale } from "@/i18n/domains";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
+import { getAvailableBoxTypes } from "@/lib/data/boxTypes";
+import { isSeasonOpenFor } from "@/lib/data/seasonSettings";
+import { FirstOrderForm } from "@/components/admin/FirstOrderForm";
 import { ImageUploadForm } from "@/components/admin/ImageUploadForm";
 
 export default async function AdminContentPage() {
-  const hero = await getHomepageHero();
+  const [hero, allStyles] = await Promise.all([getHomepageHero(), getAllStylesForAdmin()]);
+  const firstOrderShoes = await Promise.all(
+    allStyles
+      .filter((s) => s.status === "active")
+      .map(async (s) => ({
+        id: s.id,
+        name: s.name,
+        imageUrl: s.primaryImageUrl,
+        pairs: getAvailableBoxTypes(s)[0].totalPairs,
+        closed: !(await isSeasonOpenFor(s.season)),
+      })),
+  );
   // Every Greek hero field, not just the headline — a hero with Greek copy and an English
   // button reads worse than one that is consistently English, so "complete" means all five.
   const heroGreekComplete = [
@@ -69,7 +84,7 @@ export default async function AdminContentPage() {
               Γραμμή ανακοίνωσης
             </label>
             <p className="mt-0.5 text-[11px] font-normal normal-case tracking-normal text-ink-soft/70">
-              Η γραμμή πάνω από την αρχική, π.χ. για νέα σεζόν. Ξετσεκαρισμένη δεν φαίνεται.
+              Η γραμμή πάνω από το λογότυπο, στην αρχική και στον κατάλογο. Ξετσεκαρισμένη δεν φαίνεται. Για την πρώτη παραγγελία βάλε στο «Οδηγεί στο» το /first-order: τότε προστίθεται μόνο του το «Δείτε εδώ τι προτείνουμε» και κρύβεται σε όποιον έχει ήδη παραγγείλει.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Field label="Κείμενο, αγγλικά">
@@ -307,6 +322,14 @@ export default async function AdminContentPage() {
             Αποθήκευση αλλαγών
           </button>
         </form>
+      </section>
+
+      <section id="first-order" className="mt-12 max-w-5xl">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Πρόταση για πρώτη παραγγελία</h2>
+        <p className="mt-2 text-sm text-ink-soft">
+          Τα παπούτσια στη σελίδα «Η πρώτη σας παραγγελία», ένα κιβώτιο από το καθένα. Πάτα τα με τη σειρά που θέλεις να φαίνονται.
+        </p>
+        <FirstOrderForm chosen={hero.firstOrderStyleIds} shoes={firstOrderShoes} />
       </section>
     </div>
   );

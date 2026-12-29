@@ -27,6 +27,7 @@ const AUDIT_ACTION_EL: Record<string, string> = {
   "product.slug_changed": "Άλλαξε διεύθυνση προϊόντος",
   "product.updated": "Άλλαξε προϊόν",
   "selection.saved": "Αποθηκεύτηκε επιλογή για πελάτη",
+  "first_order.saved": "Άλλαξε η πρόταση για πρώτη παραγγελία",
   "selection.deleted": "Διαγράφηκε επιλογή πελάτη",
   "quote.ordered": "Προτιμολόγιο έγινε παραγγελία",
   "quote.declined": "Προτιμολόγιο δεν προχώρησε",

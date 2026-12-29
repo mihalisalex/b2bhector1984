@@ -54,6 +54,8 @@ export interface HomepageHero {
   /** Site-wide production lead time in days (migration 0030) — used to stamp
    * `production_eta` on any order line that couldn't be fulfilled from stock. */
   productionLeadTimeDays: number;
+  /** The shoes suggested for a first order, in the order shown (migration 0048). */
+  firstOrderStyleIds: string[];
 }
 
 interface HeroRow {
@@ -78,6 +80,7 @@ interface HeroRow {
   announcement_color?: string | null;
   whatsapp_closing_note?: string | null;
   production_lead_time_days?: number | null;
+  first_order_style_ids?: string[] | null;
 }
 
 function mapHero(row: HeroRow): HomepageHero {
@@ -103,6 +106,7 @@ function mapHero(row: HeroRow): HomepageHero {
     announcementColor: row.announcement_color === "burgundy" ? "burgundy" : "black",
     whatsappClosingNote: row.whatsapp_closing_note ?? "Thank you for your business — we'll confirm stock and production shortly.",
     productionLeadTimeDays: row.production_lead_time_days ?? DEFAULT_LEAD_TIME_DAYS,
+    firstOrderStyleIds: row.first_order_style_ids ?? [],
   };
 }
 
@@ -187,6 +191,14 @@ export async function updateHomepageHero(input: {
       production_lead_time_days: input.productionLeadTimeDays,
       updated_at: new Date().toISOString(),
     })
+    .eq("id", HERO_ID);
+  if (error) throw new Error(`site_content: ${error.message}`);
+}
+
+export async function updateFirstOrderStyles(styleIds: string[]): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from("site_content")
+    .update({ first_order_style_ids: styleIds, updated_at: new Date().toISOString() })
     .eq("id", HERO_ID);
   if (error) throw new Error(`site_content: ${error.message}`);
 }

@@ -56,6 +56,14 @@ export const PUBLIC_PAGES: PublicPage[] = [
     priority: 0.9,
   },
   {
+    path: "/first-order",
+    label: "Suggested first order",
+    defaultTitle: "Your first order",
+    defaultDescription: "The men's leather shoes Hector Footwear suggests to a new shop, one box of each.",
+    changeFrequency: "monthly",
+    priority: 0.6,
+  },
+  {
     path: "/journal",
     label: "Journal",
     defaultTitle: "Journal",

@@ -29,6 +29,18 @@ const en = {
     notFoundHeading: "We couldn’t find that page.",
     notFoundBody: "It doesn’t exist or has moved.",
   },
+  firstOrder: {
+    bar: "First order?",
+    cta: "See what we suggest here",
+    eyebrow: "Our suggestion",
+    title: "Your first order",
+    body: "The shoes we usually give a new shop to start with: one box of each. Add them all together, then change whatever you like.",
+    meta: "What to order first from Hector Footwear: the men’s leather shoes we suggest to a new shop, one box of each. Wholesale for shoe shops.",
+    count: "{boxes} boxes · {pairs} pairs",
+    prepaid: "{total} if you pay in advance",
+    visitor: "Prices show once your account is approved.",
+    login: "Already approved? Log in",
+  },
   selection: {
     eyebrow: "Selected for {business}",
     titleFor: "Your selection",

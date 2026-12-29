@@ -11,15 +11,18 @@ const COLOR_CLASSES: Record<"black" | "burgundy", string> = {
   burgundy: "bg-burgundy hover:bg-burgundy/85",
 };
 
+/** The suggested-first-order page. The bar speaks every language when it points here. */
+const FIRST_ORDER = "/first-order";
+
 /**
  * Renders above `MarketingHeader`, not inside the homepage's own content — the ask was
  * for it to sit above the logo/nav, and `MarketingLayout` is a Server Component that
  * renders the header before `{children}`, so nothing the homepage returns can appear
  * above it. This is the layout's own top-of-page slot instead.
  *
- * `MarketingLayout` wraps every marketing route (brand story, FAQ, contact, …), not just
- * "/", so this checks the pathname itself rather than the layout deciding — a launch
- * callout belongs on the homepage, not on every page under the group.
+ * `MarketingLayout` wraps every marketing route (brand story, FAQ, contact, …), so this
+ * checks the pathname itself: the bar belongs on the homepage and the catalogue, not on every
+ * page. `hasOrdered` hides it for shops that have already ordered, when it is about a first order.
  */
 export function HomeAnnouncementBar({
   enabled,
@@ -27,6 +30,7 @@ export function HomeAnnouncementBar({
   textEl,
   href,
   color = "black",
+  hasOrdered = false,
 }: {
   enabled: boolean;
   text: string;
@@ -37,22 +41,26 @@ export function HomeAnnouncementBar({
   href: string;
   /** Admin-selectable on /admin/content — see COLOR_CLASSES above. */
   color?: "black" | "burgundy";
+  hasOrdered?: boolean;
 }) {
   const pathname = usePathname();
-  const { locale } = useI18n();
-  const copy = locale === "el" && textEl ? textEl : text;
+  const { locale, dict } = useI18n();
+  const firstOrder = href === FIRST_ORDER;
+  // German and French have no text of their own in the admin.
+  const copy = locale === "el" && textEl ? textEl : firstOrder && locale !== "en" ? dict.firstOrder.bar : text;
   const { path } = stripLocale(pathname);
-  if (path !== "/" || !enabled || !copy) return null;
+  if ((path !== "/" && path !== "/catalogue") || !enabled || !copy || (firstOrder && hasOrdered)) return null;
 
   return (
     <Link
       href={withLocale(locale, href)}
       className={cn(
-        "block px-4 py-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.15em] text-white transition-colors",
+        "block px-4 py-2.5 text-center text-[13px] text-white transition-colors print:hidden",
         COLOR_CLASSES[color],
       )}
     >
       {copy}
+      {firstOrder && <span className="ml-2 font-semibold underline underline-offset-4">{dict.firstOrder.cta}</span>}
     </Link>
   );
 }

@@ -22,6 +22,18 @@ const fr: Dictionary = {
     notFoundHeading: "Nous n’avons pas trouvé cette page.",
     notFoundBody: "Elle n’existe pas ou a été déplacée.",
   },
+  firstOrder: {
+    bar: "Première commande ?",
+    cta: "Voir ici notre suggestion",
+    eyebrow: "Notre suggestion",
+    title: "Votre première commande",
+    body: "Les chaussures que nous donnons d’habitude à un magasin pour commencer : un carton de chaque. Ajoutez-les ensemble au panier, puis changez ce que vous voulez.",
+    meta: "Par quoi commencer chez Hector Footwear : les chaussures en cuir pour homme que nous conseillons à un nouveau magasin, un carton de chaque.",
+    count: "{boxes} cartons · {pairs} paires",
+    prepaid: "{total} en payant d’avance",
+    visitor: "Les prix s’affichent dès que votre compte est approuvé.",
+    login: "Déjà approuvé ? Connectez-vous",
+  },
   selection: {
     eyebrow: "Sélection pour {business}",
     titleFor: "Votre sélection",

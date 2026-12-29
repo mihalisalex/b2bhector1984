@@ -1,6 +1,7 @@
 import { getAccountForAudience } from "@/lib/session";
 import { getStorefrontStyles } from "@/lib/data/styles";
 import { getHomepageHero } from "@/lib/data/siteContent";
+import { hasOrdered } from "@/lib/runtimeOrders";
 import { getInventoryForStyles } from "@/lib/data/inventory";
 import { CatalogProvider } from "@/lib/catalog-context";
 import { CartProvider } from "@/lib/cart-context";
@@ -47,16 +48,21 @@ export default async function CatalogLayout({
   const lang = rawLang as Locale;
   const [account, hero, dict] = await Promise.all([getAccountForAudience(audience), getHomepageHero(), getDictionary(lang)]);
 
+  const bar = (
+    <HomeAnnouncementBar
+      enabled={hero.announcementEnabled}
+      text={hero.announcementText}
+      textEl={hero.announcementTextEl}
+      href={hero.announcementHref}
+      color={hero.announcementColor}
+      hasOrdered={account && hero.announcementEnabled ? await hasOrdered(account.id) : false}
+    />
+  );
+
   if (!account) {
     return (
       <>
-        <HomeAnnouncementBar
-          enabled={hero.announcementEnabled}
-          text={hero.announcementText}
-          textEl={hero.announcementTextEl}
-          href={hero.announcementHref}
-          color={hero.announcementColor}
-        />
+        {bar}
         <MarketingHeader account={null} locale={lang} dict={dict} />
         <main className="flex-1 bg-stone-50">{children}</main>
         <Footer locale={lang} dict={dict} />
@@ -72,6 +78,7 @@ export default async function CatalogLayout({
   return (
     <CatalogProvider styles={styles} productionLeadTimeDays={hero.productionLeadTimeDays} inventory={inventory}>
       <CartProvider accountId={account.id} priceMultiplier={account.priceMultiplier} minOrderPairs={account.minOrderPairs} chargesVat={chargesGreekVat(account.country)} defaultTerms={account.creditTerms}>
+        {bar}
         <ShopHeader account={account} locale={lang} dict={dict} />
         <main className="flex-1 bg-stone-50">{children}</main>
         <ShopFooter account={account} locale={lang} dict={dict} />

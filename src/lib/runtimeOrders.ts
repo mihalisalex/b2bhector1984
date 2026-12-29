@@ -79,6 +79,17 @@ async function fetchLines(orderIds: string[]): Promise<OrderLineRow[]> {
   return data ?? [];
 }
 
+/** Whether this shop has ever placed an order that wasn't cancelled. */
+export async function hasOrdered(accountId: string): Promise<boolean> {
+  const { count, error } = await supabaseAdmin
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("account_id", accountId)
+    .neq("status", "cancelled");
+  if (error) throw new Error(`orders: ${error.message}`);
+  return (count ?? 0) > 0;
+}
+
 export async function getOrdersForAccount(accountId: string): Promise<Order[]> {
   const { data: orderRows, error } = await supabaseAdmin
     .from("orders")

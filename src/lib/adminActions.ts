@@ -16,8 +16,9 @@ import { isKnownCountry } from "@/lib/countries";
 import { MIN_ORDER_PAIRS } from "@/lib/pricing";
 import { createSalesRep, updateSalesRep, deleteSalesRep, getSalesRepById } from "@/lib/data/salesReps";
 import { logAudit } from "@/lib/data/auditLog";
-import { getHomepageHero, updateHomepageHero, createHeroImageUploadTarget, finalizeHeroImageUpload } from "@/lib/data/siteContent";
+import { getHomepageHero, updateHomepageHero, updateFirstOrderStyles, createHeroImageUploadTarget, finalizeHeroImageUpload } from "@/lib/data/siteContent";
 import { getSeasonSettings, updateSeasonSettings, createSeasonTeaserUploadTarget, finalizeSeasonTeaserUpload } from "@/lib/data/seasonSettings";
+import { getAllStylesForAdmin } from "@/lib/data/styles";
 import { invalidateCache } from "@/lib/cacheInvalidation";
 import { CACHE_TAGS } from "@/lib/cacheTags";
 import {
@@ -475,6 +476,19 @@ export async function updateHomepageHeroAction(formData: FormData) {
   invalidateCache(CACHE_TAGS.siteContent);
   revalidatePath("/admin/content");
   revalidatePath("/");
+}
+
+/** The suggested first order. `styleIds` arrives as one comma-separated field, in the order picked. */
+export async function saveFirstOrderAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requirePermission("content.manage");
+  const known = new Set((await getAllStylesForAdmin()).filter((s) => s.status === "active").map((s) => s.id));
+  const styleIds = [...new Set(String(formData.get("styleIds") ?? "").split(","))].filter((id) => known.has(id));
+  if (styleIds.length === 0) return { error: "Διάλεξε τουλάχιστον ένα παπούτσι." };
+  await updateFirstOrderStyles(styleIds);
+  await logAudit(admin.id, "first_order.saved", "site_content", "first_order", `${styleIds.length} παπούτσια`);
+  invalidateCache(CACHE_TAGS.siteContent);
+  revalidatePath("/admin/content");
+  return { success: "Αποθηκεύτηκε." };
 }
 
 export async function updateSeasonSettingsAction(formData: FormData) {
