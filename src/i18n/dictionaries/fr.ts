@@ -23,6 +23,8 @@ const fr: Dictionary = {
     notFoundBody: "Elle n’existe pas ou a été déplacée.",
   },
   firstOrder: {
+    optional: "En option",
+    optionalNote: "Pour compléter la commande. Ajoutez-les un par un s’ils conviennent à votre magasin.",
     bar: "Première commande ?",
     cta: "Voir ici notre suggestion",
     eyebrow: "Notre suggestion",

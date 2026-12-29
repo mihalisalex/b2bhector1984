@@ -329,7 +329,12 @@ export default async function AdminContentPage() {
         <p className="mt-2 text-sm text-ink-soft">
           Τα παπούτσια στη σελίδα «Η πρώτη σας παραγγελία», ένα κιβώτιο από το καθένα. Πάτα τα με τη σειρά που θέλεις να φαίνονται.
         </p>
-        <FirstOrderForm chosen={hero.firstOrderStyleIds} shoes={firstOrderShoes} />
+        <FirstOrderForm list="main" chosen={hero.firstOrderStyleIds} shoes={firstOrderShoes} />
+        <details className="mt-6 border-t border-stone-300 pt-5">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">Προαιρετικά ({hero.firstOrderOptionalIds.length})</summary>
+          <p className="mt-2 text-sm text-ink-soft">Φαίνονται πιο κάτω στην ίδια σελίδα. Δεν μπαίνουν στο σύνολο ούτε στο κουμπί, ο πελάτης τα προσθέτει ένα ένα.</p>
+          <FirstOrderForm list="optional" chosen={hero.firstOrderOptionalIds} shoes={firstOrderShoes} />
+        </details>
       </section>
     </div>
   );

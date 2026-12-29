@@ -479,13 +479,13 @@ export async function updateHomepageHeroAction(formData: FormData) {
 }
 
 /** The suggested first order. `styleIds` arrives as one comma-separated field, in the order picked. */
-export async function saveFirstOrderAction(_prev: FormState, formData: FormData): Promise<FormState> {
+export async function saveFirstOrderAction(list: "main" | "optional", _prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await requirePermission("content.manage");
   const known = new Set((await getAllStylesForAdmin()).filter((s) => s.status === "active").map((s) => s.id));
   const styleIds = [...new Set(String(formData.get("styleIds") ?? "").split(","))].filter((id) => known.has(id));
-  if (styleIds.length === 0) return { error: "Διάλεξε τουλάχιστον ένα παπούτσι." };
-  await updateFirstOrderStyles(styleIds);
-  await logAudit(admin.id, "first_order.saved", "site_content", "first_order", `${styleIds.length} παπούτσια`);
+  if (list === "main" && styleIds.length === 0) return { error: "Διάλεξε τουλάχιστον ένα παπούτσι." };
+  await updateFirstOrderStyles(list === "optional" ? "optional" : "main", styleIds);
+  await logAudit(admin.id, "first_order.saved", "site_content", "first_order", `${list === "optional" ? "προαιρετικά: " : ""}${styleIds.length} παπούτσια`);
   invalidateCache(CACHE_TAGS.siteContent);
   revalidatePath("/admin/content");
   return { success: "Αποθηκεύτηκε." };

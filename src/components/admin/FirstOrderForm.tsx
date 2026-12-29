@@ -15,8 +15,8 @@ export interface FirstOrderShoe {
 }
 
 /** Picks the shoes at /first-order. The number on each is its place on that page. */
-export function FirstOrderForm({ chosen, shoes }: { chosen: string[]; shoes: FirstOrderShoe[] }) {
-  const [state, action, pending] = useActionState(saveFirstOrderAction, {});
+export function FirstOrderForm({ list, chosen, shoes }: { list: "main" | "optional"; chosen: string[]; shoes: FirstOrderShoe[] }) {
+  const [state, action, pending] = useActionState(saveFirstOrderAction.bind(null, list), {});
   const [picked, setPicked] = useState(() => chosen.filter((id) => shoes.some((s) => s.id === id)));
   const pairs = shoes.filter((s) => picked.includes(s.id) && !s.closed).reduce((sum, s) => sum + s.pairs, 0);
 
@@ -47,7 +47,7 @@ export function FirstOrderForm({ chosen, shoes }: { chosen: string[]; shoes: Fir
         })}
       </div>
       <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-4 border-t border-stone-300 bg-white py-4">
-        <button type="submit" disabled={pending || picked.length === 0} className={`${BUTTON} disabled:opacity-50`}>
+        <button type="submit" disabled={pending || (list === "main" && picked.length === 0)} className={`${BUTTON} disabled:opacity-50`}>
           {pending ? "Αποθήκευση…" : "Αποθήκευση"}
         </button>
         <span className="text-sm tabular-nums text-ink-soft">{`${picked.length} παπούτσια · ${pairs} ζευγάρια`}</span>

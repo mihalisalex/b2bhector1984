@@ -37,17 +37,39 @@ export default async function FirstOrderPage({ params }: { params: Params }) {
   const d = dict.firstOrder;
   // The storefront list already leaves out closed seasons and retired shoes.
   const byId = new Map(all.map((s) => [s.id, s]));
-  const styles = hero.firstOrderStyleIds
-    .map((id) => byId.get(id))
-    .filter((s): s is Style => Boolean(s))
-    .map((s) => (account ? s : withoutPrices(s)));
-  const styleIds = styles.map((s) => s.id);
+  const pick = (ids: string[]) =>
+    ids
+      .map((id) => byId.get(id))
+      .filter((s): s is Style => Boolean(s))
+      .map((s) => (account ? s : withoutPrices(s)));
+  const styles = pick(hero.firstOrderStyleIds);
+  const optional = pick(hero.firstOrderOptionalIds.filter((id) => !hero.firstOrderStyleIds.includes(id)));
+  const styleIds = [...styles, ...optional].map((s) => s.id);
   const [inventory, images, favorites] = await Promise.all([
     getInventoryForStyles(styleIds),
     listImagesForStyles(styleIds),
     account ? getFavoriteStyleIds(account.id) : Promise.resolve(new Set<string>()),
   ]);
   const pairs = styles.reduce((sum, s) => sum + getAvailableBoxTypes(s)[0].totalPairs, 0);
+
+  const grid = (shoes: Style[]) => (
+    <div className="grid grid-cols-2 gap-x-0.5 gap-y-12 lg:grid-cols-4">
+      {shoes.map((style) => (
+        <ProductCard
+          key={style.id}
+          style={style}
+          totalOnHand={totalOnHandForStyle(style.id, inventory)}
+          priceMultiplier={account?.priceMultiplier ?? 1}
+          showPricing={Boolean(account)}
+          favorited={account ? favorites.has(style.id) : undefined}
+          inventory={account ? inventory[style.id] : undefined}
+          images={images[style.id] ?? []}
+          inset
+          priority={styleIds.indexOf(style.id) < 2}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-[1800px] pb-24">
@@ -78,22 +100,17 @@ export default async function FirstOrderPage({ params }: { params: Params }) {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-x-0.5 gap-y-12 lg:grid-cols-4">
-        {styles.map((style, i) => (
-          <ProductCard
-            key={style.id}
-            style={style}
-            totalOnHand={totalOnHandForStyle(style.id, inventory)}
-            priceMultiplier={account?.priceMultiplier ?? 1}
-            showPricing={Boolean(account)}
-            favorited={account ? favorites.has(style.id) : undefined}
-            inventory={account ? inventory[style.id] : undefined}
-            images={images[style.id] ?? []}
-            inset
-            priority={i < 2}
-          />
-        ))}
-      </div>
+      {grid(styles)}
+
+      {optional.length > 0 && (
+        <section className="mt-20">
+          <div className="px-6 pb-8 lg:px-10">
+            <h2 className="font-display text-3xl text-ink lg:text-4xl">{d.optional}</h2>
+            <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-ink-soft">{d.optionalNote}</p>
+          </div>
+          {grid(optional)}
+        </section>
+      )}
     </div>
   );
 }

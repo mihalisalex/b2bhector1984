@@ -30,6 +30,8 @@ const en = {
     notFoundBody: "It doesn’t exist or has moved.",
   },
   firstOrder: {
+    optional: "Optional",
+    optionalNote: "To round off the order. Add them one by one if they suit your shop.",
     bar: "First order?",
     cta: "See what we suggest here",
     eyebrow: "Our suggestion",

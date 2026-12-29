@@ -56,6 +56,8 @@ export interface HomepageHero {
   productionLeadTimeDays: number;
   /** The shoes suggested for a first order, in the order shown (migration 0048). */
   firstOrderStyleIds: string[];
+  /** Extras shown under it, outside its total and button (migration 0049). */
+  firstOrderOptionalIds: string[];
 }
 
 interface HeroRow {
@@ -81,6 +83,7 @@ interface HeroRow {
   whatsapp_closing_note?: string | null;
   production_lead_time_days?: number | null;
   first_order_style_ids?: string[] | null;
+  first_order_optional_ids?: string[] | null;
 }
 
 function mapHero(row: HeroRow): HomepageHero {
@@ -107,6 +110,7 @@ function mapHero(row: HeroRow): HomepageHero {
     whatsappClosingNote: row.whatsapp_closing_note ?? "Thank you for your business — we'll confirm stock and production shortly.",
     productionLeadTimeDays: row.production_lead_time_days ?? DEFAULT_LEAD_TIME_DAYS,
     firstOrderStyleIds: row.first_order_style_ids ?? [],
+    firstOrderOptionalIds: row.first_order_optional_ids ?? [],
   };
 }
 
@@ -195,10 +199,10 @@ export async function updateHomepageHero(input: {
   if (error) throw new Error(`site_content: ${error.message}`);
 }
 
-export async function updateFirstOrderStyles(styleIds: string[]): Promise<void> {
+export async function updateFirstOrderStyles(list: "main" | "optional", styleIds: string[]): Promise<void> {
   const { error } = await supabaseAdmin
     .from("site_content")
-    .update({ first_order_style_ids: styleIds, updated_at: new Date().toISOString() })
+    .update({ [list === "main" ? "first_order_style_ids" : "first_order_optional_ids"]: styleIds, updated_at: new Date().toISOString() })
     .eq("id", HERO_ID);
   if (error) throw new Error(`site_content: ${error.message}`);
 }
