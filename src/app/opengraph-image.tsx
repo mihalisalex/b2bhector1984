@@ -33,10 +33,10 @@ export default async function OpengraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", fontSize: 62, fontWeight: 700, color: "#fff", lineHeight: 1.05, letterSpacing: -1.5 }}>
-            Track-engineered footwear,
+            Men&apos;s leather shoes,
           </div>
           <div style={{ display: "flex", fontSize: 62, fontWeight: 700, color: "#fff", lineHeight: 1.05, letterSpacing: -1.5 }}>
-            wholesaled right.
+            wholesale since 1984
           </div>
         </div>
 
