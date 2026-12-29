@@ -48,7 +48,9 @@ export function HomeAnnouncementBar({
   const firstOrder = href === FIRST_ORDER;
   // German and French have no text of their own in the admin.
   const copy = locale === "el" && textEl ? textEl : firstOrder && locale !== "en" ? dict.firstOrder.bar : text;
-  const { path } = stripLocale(pathname);
+  // The cached copy of a page is rendered at its internal address (/el/public), so the bar has
+  // to recognise that one too, or it only appears once the page wakes up and pushes it down.
+  const path = stripLocale(pathname).path.replace(/^\/public(?=\/|$)/, "") || "/";
   if ((path !== "/" && path !== "/catalogue") || !enabled || !copy || (firstOrder && hasOrdered)) return null;
 
   return (
