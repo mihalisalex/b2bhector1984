@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { LOGO_PATHS, LOGO_RATIO, LOGO_VIEWBOX } from "@/lib/logoPaths";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -24,34 +25,11 @@ export default async function OpengraphImage() {
           padding: 80,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 64,
-              height: 64,
-              background: "#fff",
-              color: "#1a1d22",
-              fontSize: 38,
-              fontFamily: "Bodoni Moda ExtraBold",
-            }}
-          >
-            H
-          </div>
-          <div
-            style={{
-              display: "flex",
-              fontSize: 36,
-              color: "#fff",
-              letterSpacing: 4,
-              fontFamily: "Bodoni Moda Bold",
-            }}
-          >
-            HECTOR
-          </div>
-        </div>
+        <svg viewBox={LOGO_VIEWBOX} height={96} width={96 * LOGO_RATIO} fill="#fff" fillRule="evenodd">
+          {LOGO_PATHS.map((d) => (
+            <path key={d} d={d} fillRule="evenodd" />
+          ))}
+        </svg>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", fontSize: 62, fontWeight: 700, color: "#fff", lineHeight: 1.05, letterSpacing: -1.5 }}>

@@ -2,6 +2,7 @@ import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/render
 import { formatEUR } from "@/lib/pricing";
 import { SUPPORT_EMAIL, WHATSAPP_NUMBER } from "@/lib/contact";
 import { registerPdfFonts, PDF_FONT_FAMILY } from "@/lib/pdf/fonts";
+import { PdfLogo } from "@/lib/pdf/PdfLogo";
 
 registerPdfFonts();
 
@@ -66,15 +67,6 @@ export interface CatalogueDocumentProps {
   websiteHost: string;
 }
 
-function Wordmark({ size = 22 }: { size?: number }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-      <Text style={{ fontSize: size, fontWeight: 700, letterSpacing: size * 0.18 }}>HECTOR</Text>
-      <Text style={{ fontSize: size * 0.42, letterSpacing: size * 0.12, color: SOFT, marginLeft: 6 }}>FOOTWEAR</Text>
-    </View>
-  );
-}
-
 function Footer({ seasonLabel }: { seasonLabel: string }) {
   return (
     <View style={styles.footer} fixed>
@@ -132,7 +124,7 @@ export function CatalogueDocument(props: CatalogueDocumentProps) {
   return (
     <Document title={`Hector Footwear - ${title}`} author="Hector Footwear">
       <Page size="A4" style={styles.cover}>
-        <Wordmark size={26} />
+        <PdfLogo height={44} />
         <Photo src={coverPhoto} style={styles.coverPhoto} />
         <View>
           <Text style={{ fontSize: 9, letterSpacing: 2, color: SOFT }}>{seasonLabel}</Text>
@@ -160,7 +152,7 @@ export function CatalogueDocument(props: CatalogueDocumentProps) {
 
       <Page size="A4" style={styles.page}>
         <View style={{ marginBottom: 30 }}>
-          <Wordmark />
+          <PdfLogo height={34} />
         </View>
         <Text style={{ fontSize: 26, marginBottom: 10 }}>Πώς δουλεύουμε</Text>
         <Text style={{ fontSize: 10.5, lineHeight: 1.6, color: "#333333", marginBottom: 26, maxWidth: 440 }}>

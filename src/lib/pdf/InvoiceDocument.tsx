@@ -3,6 +3,7 @@ import { formatEUR } from "@/lib/pricing";
 import { formatDate } from "@/lib/format";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { registerPdfFonts, PDF_FONT_FAMILY } from "@/lib/pdf/fonts";
+import { PdfLogo } from "@/lib/pdf/PdfLogo";
 import { t } from "@/i18n/format";
 import enDict, { type Dictionary } from "@/i18n/dictionaries/en";
 
@@ -18,9 +19,6 @@ registerPdfFonts();
  * `/Encoding /WinAnsiEncoding` — CP1252, which has no Greek glyphs — so Greek text drew as
  * Latin punctuation. That was already true of any Greek business name or address on an
  * invoice, before any localisation work.
- *
- * The two-weight "HECTOR" (bold) / "FOOTWEAR" (light, tracked) split still mirrors the
- * real wordmark (`Logo.tsx`); Manrope carries it at least as well as Helvetica did.
  *
  * Color palette matches the storefront's tokens (`globals.css`) by value, not by
  * reference — react-pdf styles are plain objects, not CSS, so there's nothing to
@@ -39,9 +37,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  wordmarkRow: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  wordmark: { fontSize: 16, fontFamily: PDF_FONT_FAMILY, fontWeight: 700, color: "#ffffff", letterSpacing: 1.5 },
-  wordmarkSub: { fontSize: 8, color: "#a3a3a3", letterSpacing: 2 },
   tagline: { fontSize: 7.5, color: "#a3a3a3", marginTop: 4, letterSpacing: 1 },
   docTitleBadge: {
     backgroundColor: "#ffffff",
@@ -252,10 +247,7 @@ export function InvoiceDocument({
       <Page size="A4" style={styles.page}>
         <View style={styles.headerBand}>
           <View>
-            <View style={styles.wordmarkRow}>
-              <Text style={styles.wordmark}>HECTOR</Text>
-              <Text style={styles.wordmarkSub}>FOOTWEAR</Text>
-            </View>
+            <PdfLogo height={30} color="#ffffff" />
             <Text style={styles.tagline}>{dict.wholesaleEst}</Text>
             {/* ΑΦΜ and ΔΟΥ belong on the face of the document: a Greek retailer's
                 accountant needs the issuer's tax registration to book the invoice at all.

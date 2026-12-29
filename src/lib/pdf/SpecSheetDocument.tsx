@@ -5,14 +5,14 @@ import { SUPPORT_EMAIL } from "@/lib/contact";
 import { t } from "@/i18n/format";
 import enDict, { type Dictionary } from "@/i18n/dictionaries/en";
 import { registerPdfFonts, PDF_FONT_FAMILY } from "@/lib/pdf/fonts";
+import { PdfLogo } from "@/lib/pdf/PdfLogo";
 
 registerPdfFonts();
 
 const styles = StyleSheet.create({
   page: { padding: 40, fontSize: 10, fontFamily: PDF_FONT_FAMILY, color: "#121212" },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 },
-  wordmark: { fontSize: 20, fontFamily: PDF_FONT_FAMILY, fontWeight: 700, letterSpacing: 2 },
-  tagline: { fontSize: 8, color: "#6b6b6b", marginTop: 2, letterSpacing: 1 },
+  tagline: { fontSize: 8, color: "#6b6b6b", marginTop: 6, letterSpacing: 1 },
   docTitle: { fontSize: 13, fontFamily: PDF_FONT_FAMILY, fontWeight: 700, textAlign: "right" },
   docMeta: { fontSize: 9, color: "#6b6b6b", textAlign: "right", marginTop: 2 },
   styleTitle: { fontSize: 16, fontFamily: PDF_FONT_FAMILY, fontWeight: 700, marginBottom: 2 },
@@ -64,7 +64,7 @@ export function SpecSheetDocument({ style, euSizes, boxes, dict = enDict.pdf, lo
       <Page size="A4" style={styles.page}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.wordmark}>HECTOR FOOTWEAR</Text>
+            <PdfLogo height={34} />
             <Text style={styles.tagline}>{dict.wholesaleEst}</Text>
           </View>
           <View>

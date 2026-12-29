@@ -1,28 +1,22 @@
 import { cn } from "@/lib/cn";
+import { LOGO_PATHS, LOGO_VIEWBOX } from "@/lib/logoPaths";
 
 export function Logo({ inverted = false, className }: { inverted?: boolean; className?: string }) {
   return (
-    // Inline at every width — stacking "Footwear" under "Hector" on mobile (tried
-    // previously) read wrong. Instead both words scale down below `sm`, since the header
-    // it sits in there now groups the logo with the hamburger rather than centering it —
-    // a narrower wordmark just leaves more breathing room, not a collision fix on its own.
-    <span className={cn("flex items-baseline gap-1.5 sm:gap-2", className)}>
-      <span
-        className={cn(
-          "brand-mark text-base font-semibold leading-none tracking-[0.14em] sm:text-[22px] sm:tracking-[0.18em]",
-          inverted ? "text-white" : "text-ink",
-        )}
-      >
-        Hector
-      </span>
-      <span
-        className={cn(
-          "brand-mark text-[8px] font-normal leading-none tracking-[0.2em] sm:text-[10px] sm:tracking-[0.28em]",
-          inverted ? "text-stone-300" : "text-ink-soft",
-        )}
-      >
-        Footwear
-      </span>
-    </span>
+    <svg
+      viewBox={LOGO_VIEWBOX}
+      role="img"
+      aria-label="Hector Footwear"
+      // The outline thickens the hairlines, which would otherwise fade out at header size.
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      fillRule="evenodd"
+      className={cn("block h-8 w-auto shrink-0 sm:h-10", inverted ? "text-white" : "text-ink", className)}
+    >
+      {LOGO_PATHS.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
   );
 }

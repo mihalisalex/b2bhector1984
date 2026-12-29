@@ -97,7 +97,7 @@ export function MainNav({ account }: { account: Account | null }) {
     <>
       {/* Desktop: a normal, visible text nav — no drawer involved. Understated weight and
           wide tracking keep it quiet next to the centered logo. */}
-      <nav className="hidden items-center gap-9 lg:flex" aria-label="Primary">
+      <nav className="hidden items-center gap-5 lg:flex xl:gap-9" aria-label="Primary">
         {DESKTOP_LINKS.map((item) => (
           <Link
             key={item.href}
