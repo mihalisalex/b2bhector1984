@@ -124,7 +124,7 @@ export function CatalogueDocument(props: CatalogueDocumentProps) {
   return (
     <Document title={`Hector Footwear - ${title}`} author="Hector Footwear">
       <Page size="A4" style={styles.cover}>
-        <PdfLogo height={44} />
+        <PdfLogo height={26} />
         <Photo src={coverPhoto} style={styles.coverPhoto} />
         <View>
           <Text style={{ fontSize: 9, letterSpacing: 2, color: SOFT }}>{seasonLabel}</Text>
@@ -152,7 +152,7 @@ export function CatalogueDocument(props: CatalogueDocumentProps) {
 
       <Page size="A4" style={styles.page}>
         <View style={{ marginBottom: 30 }}>
-          <PdfLogo height={34} />
+          <PdfLogo height={20} />
         </View>
         <Text style={{ fontSize: 26, marginBottom: 10 }}>Πώς δουλεύουμε</Text>
         <Text style={{ fontSize: 10.5, lineHeight: 1.6, color: "#333333", marginBottom: 26, maxWidth: 440 }}>

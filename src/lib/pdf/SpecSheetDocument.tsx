@@ -64,7 +64,7 @@ export function SpecSheetDocument({ style, euSizes, boxes, dict = enDict.pdf, lo
       <Page size="A4" style={styles.page}>
         <View style={styles.headerRow}>
           <View>
-            <PdfLogo height={34} />
+            <PdfLogo height={20} />
             <Text style={styles.tagline}>{dict.wholesaleEst}</Text>
           </View>
           <View>

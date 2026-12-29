@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  tagline: { fontSize: 7.5, color: "#a3a3a3", marginTop: 4, letterSpacing: 1 },
+  tagline: { fontSize: 7.5, color: "#a3a3a3", marginTop: 7, letterSpacing: 1 },
   docTitleBadge: {
     backgroundColor: "#ffffff",
     paddingHorizontal: 10,
@@ -247,7 +247,7 @@ export function InvoiceDocument({
       <Page size="A4" style={styles.page}>
         <View style={styles.headerBand}>
           <View>
-            <PdfLogo height={30} color="#ffffff" />
+            <PdfLogo height={18} color="#ffffff" />
             <Text style={styles.tagline}>{dict.wholesaleEst}</Text>
             {/* ΑΦΜ and ΔΟΥ belong on the face of the document: a Greek retailer's
                 accountant needs the issuer's tax registration to book the invoice at all.
