@@ -5,7 +5,7 @@ export function PdfLogo({ height, color = "#121212" }: { height: number; color?:
   return (
     <Svg viewBox={LOGO_VIEWBOX} style={{ height, width: height * LOGO_RATIO }}>
       {LOGO_PATHS.map((d) => (
-        <Path key={d} d={d} fill={color} fillRule="evenodd" stroke={color} strokeWidth={1.5} />
+        <Path key={d} d={d} fill={color} fillRule="evenodd" stroke={color} strokeWidth={0.5} />
       ))}
     </Svg>
   );
